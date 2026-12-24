@@ -3,7 +3,9 @@
 A party guessing game for phones. Hold the phone sideways on your forehead while friends give clues.
 Tip the screen to the floor for correct, or to the ceiling to pass.
 
-Everything is in `index.html`, with no build step.
+The whole game is in `index.html`, with no build step. The other files are pictures: the app icons used when
+someone saves the site to their phone (`icon-*.png`, listed in `manifest.webmanifest`) and the picture shown when
+the link is shared (`share.png`).
 
 ## Changing the cards
 

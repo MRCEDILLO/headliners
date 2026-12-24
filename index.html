@@ -5,7 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Headliners</title>
 <meta name="description" content="A party guessing game played with your phone on your forehead. Tip down for correct, up to pass.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='20' fill='%23f0432a'/%3E%3Cpath d='M48 14l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z' fill='%23ffd23f'/%3E%3C/svg%3E">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Headliners">
+<meta property="og:description" content="The phone-on-your-forehead guessing game. Tip down for correct, up to pass.">
+<meta property="og:url" content="https://mrcedillo.github.io/headliners/">
+<meta property="og:image" content="https://mrcedillo.github.io/headliners/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,17 +39,23 @@ svg{display:block;overflow:visible}
 .c4{fill:#ff5136}.groove{stroke:#4a4540;stroke-width:1.5}.note{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- home ---------- */
-.head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(var(--in-t) + 8px) var(--in-r) 24px var(--in-l)}
-.head h1{font-size:clamp(34px,11.4vw,64px)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:calc(var(--in-t) - 4px) var(--in-r) 14px var(--in-l)}
+.head h1{flex:0 1 460px}
+.head h1 svg{width:100%;height:auto}
 #sound{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:#f1eeea;display:grid;place-items:center}
 #sound svg{width:24px}
-#menu{flex:1;display:grid;grid-auto-rows:minmax(124px,1fr)}
-.row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;padding:14px var(--in-r) 14px var(--in-l);background:var(--k);color:var(--on);text-align:left;overflow:hidden}
-.row b{display:block;font-size:clamp(24px,8.2vw,46px)}
-.row small{display:block;font-size:16px;font-weight:600;margin-top:7px}
-.row svg{flex:none;width:clamp(88px,29vw,148px);transform:rotate(-6deg);transition:transform .2s}
+#menu{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(138px,1fr)}
+.row{position:relative;border:0;padding:14px 14px 14px 16px;background:var(--k);color:var(--on);text-align:left;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+.row b{display:block;font-size:clamp(18px,6vw,32px)}
+.row small{display:block;font-size:15px;font-weight:600;margin-top:5px}
+.row svg{position:absolute;right:12px;bottom:10px;width:clamp(58px,18vw,128px);transform:rotate(-6deg);transition:transform .2s}
 .row:hover svg,.row:active svg{transform:rotate(3deg) scale(1.07)}
 .row:focus-visible{outline-offset:-7px}
+@media(min-width:720px){#menu{grid-template-columns:repeat(5,minmax(0,1fr))}.row b{font-size:clamp(17px,2.35vw,34px)}.row svg{width:clamp(66px,11vw,170px)}}
+@media(min-width:720px) and (max-height:480px){.row svg{width:72px;bottom:6px}}
+/* a category opening or closing: its page sits over the home screen while the colour grows */
+.over{position:fixed!important;inset:0;z-index:5;overflow:hidden;min-height:0!important}
+.moving{pointer-events:none}
 
 /* ---------- category page ---------- */
 #setup{background:var(--k);color:var(--on)}
@@ -98,13 +114,22 @@ fieldset{border:0;padding:0;margin:20px 0 0}legend{padding:0;font-weight:700;mar
 .good #taps,.pass #taps{visibility:hidden}
 #time{position:absolute;left:0;bottom:0;width:100%;height:10px;background:var(--ink);transform-origin:left}
 .pass #time{background:#fff}
+#clock,#time,#face{transition:font-size .25s,height .25s,padding .25s}
+.hurry #clock{font-size:clamp(56px,19vmin,96px)}
+.hurry #time{height:26px}
+.hurry #face{padding-bottom:32px}
+@media(prefers-reduced-motion:no-preference){
+.hurry #clock{animation:tick 1s infinite;transform-origin:left center}
+.hurry #time{animation:pulse 1s infinite}
+@keyframes tick{0%{scale:1.22}35%,100%{scale:1}}
+@keyframes pulse{0%{opacity:1}60%{opacity:.45}100%{opacity:1}}}
 @media(prefers-reduced-motion:reduce){.row svg{transition:none}}
 </style>
 </head>
 <body>
 
 <main id="home" class="screen">
-  <div class="head"><h1>Headliners</h1><button id="sound"></button></div>
+  <div class="head"><h1><svg viewBox="0 0 768 100" role="img" aria-label="Headliners"><g><circle cx="50" cy="58" r="38" fill="#ffd23f"/><circle cx="37" cy="62" r="4.6" fill="#14110f"/><circle cx="63" cy="62" r="4.6" fill="#14110f"/><path d="M35 74q15 15 30 0" fill="none" stroke="#14110f" stroke-width="5.500" stroke-linecap="round"/><g transform="rotate(-7 50 32)"><rect x="8" y="10" width="84" height="42" rx="9" fill="#14110f"/><rect x="14.500" y="15.500" width="71" height="31" rx="4" fill="#fff"/><path d="M35.7 42.7V19.3H44V27.6H56V19.3H64.3V42.7H56V34H44V42.7Z" fill="#f0432a"/></g></g><g transform="translate(108 0)"><path d="M7.4 80V11.2H31.8V35.7H67V11.2H91.4V80H67V54.4H31.8V80ZM136.9 81.2Q125.8 81.2 117.4 78.3Q109.1 75.4 104.4 69.2Q99.8 63.1 99.8 53.6Q99.8 44.3 104.4 38.2Q109 32 117.1 29Q125.2 26 135.8 26Q147 26 155.1 28.9Q163.2 31.8 167.6 37.9Q172 44 172 53.6V57.4H122.8Q123 61 124.6 63.6Q126.2 66.1 129.3 67.3Q132.5 68.5 137 68.5Q140 68.5 142.2 67.9Q144.5 67.3 146.1 66.2Q147.6 65.2 148.4 63.9Q149.2 62.6 149.2 61.2H171.9Q171.9 66.1 169.2 69.9Q166.4 73.6 161.6 76.1Q156.9 78.7 150.5 79.9Q144.1 81.2 136.9 81.2ZM122.9 47.2H148.4Q148.4 45.5 147.7 44Q146.9 42.5 145.4 41.3Q143.9 40.1 141.7 39.4Q139.5 38.7 136.8 38.7Q132.5 38.7 129.6 39.8Q126.7 41 125.1 42.9Q123.4 44.9 122.9 47.2ZM199.4 81.2Q194.4 81.2 190.1 80.5Q185.8 79.8 182.7 78Q179.5 76.3 177.7 73.3Q176 70.2 176 65.5Q176 59.3 179.2 55.6Q182.5 52 188.5 50.2Q194.5 48.4 202.9 47.9Q211.2 47.3 221.5 47.3V46.1Q221.5 43.4 220.1 41.8Q218.8 40.2 216.3 39.4Q213.9 38.7 210.5 38.7Q208.5 38.7 206 39.1Q203.5 39.4 201.7 40.4Q199.8 41.3 199.8 43.2V43.6H177.4Q177.3 43.2 177.3 43Q177.3 42.7 177.3 42.3Q177.3 37.6 181.2 33.9Q185 30.2 192.6 28.1Q200.2 26 211.3 26Q221.5 26 228.7 27.7Q235.9 29.5 239.7 33.3Q243.6 37.1 243.6 43.5V63.3Q243.6 64.9 244.4 66Q245.2 67.2 246.8 67.2H252V79.2Q250.3 79.9 247 80.6Q243.6 81.2 239.8 81.2Q234.6 81.2 231.2 80.3Q227.9 79.3 226.1 77.7Q224.3 76.2 223.5 74.2H222.7Q219.9 76.3 216.4 77.9Q213 79.5 208.8 80.3Q204.6 81.2 199.4 81.2ZM206.2 68.6Q207.8 68.6 210.3 68.2Q212.8 67.9 215.4 67Q217.9 66.1 219.7 64.6Q221.5 63.1 221.5 60.8V57.4Q213.1 57.4 207.9 58.2Q202.6 59.1 200.2 60.6Q197.8 62.1 197.8 64.2Q197.8 66.1 199.1 67Q200.3 68 202.2 68.3Q204.2 68.6 206.2 68.6ZM280.7 81.2Q272.9 81.2 266.7 78.2Q260.4 75.3 256.8 69.2Q253.1 63.1 253.1 53.6Q253.1 44.1 256.8 38Q260.4 31.9 266.7 29Q272.9 26 280.7 26Q283.6 26 286.9 26.6Q290.2 27.3 293.3 28.8Q296.4 30.4 298.5 32.9H299.4V7.5H321.5V80H303.5L301.8 71.9H301Q297 77.1 291.7 79.1Q286.4 81.2 280.7 81.2ZM287.5 65.7Q291.7 65.7 294.4 64.1Q297 62.5 298.3 59.8Q299.5 57.2 299.5 54.1V53.1Q299.5 50.8 298.8 48.7Q298.1 46.6 296.7 45Q295.2 43.4 292.9 42.4Q290.7 41.5 287.5 41.5Q283.3 41.5 280.6 43Q278 44.5 276.7 47Q275.5 49.5 275.5 52.5V54.7Q275.5 57.7 276.7 60.2Q278 62.8 280.6 64.2Q283.3 65.7 287.5 65.7ZM330.9 80V7.5H353V80ZM362.4 80V27.2H384.5V80ZM393.9 80V27.2H411.9L413.3 35.7H414.2Q416.9 32.3 420.4 30.1Q423.9 28 428 27Q432.1 26 436.3 26Q444 26 449.1 28.5Q454.2 31.1 456.8 36.1Q459.3 41.1 459.3 48.4V80H437.2V51.1Q437.2 49.1 436.7 47.3Q436.1 45.5 434.9 44.2Q433.8 42.9 432 42.2Q430.2 41.5 427.7 41.5Q424.3 41.5 421.6 42.9Q419 44.3 417.5 46.8Q416 49.3 416 52.4V80ZM503.3 81.2Q492.2 81.2 483.8 78.3Q475.5 75.4 470.8 69.2Q466.2 63.1 466.2 53.6Q466.2 44.3 470.8 38.2Q475.4 32 483.5 29Q491.6 26 502.2 26Q513.4 26 521.5 28.9Q529.6 31.8 534 37.9Q538.4 44 538.4 53.6V57.4H489.2Q489.4 61 491 63.6Q492.6 66.1 495.7 67.3Q498.9 68.5 503.4 68.5Q506.4 68.5 508.6 67.9Q510.9 67.3 512.5 66.2Q514 65.2 514.8 63.9Q515.6 62.6 515.6 61.2H538.3Q538.3 66.1 535.6 69.9Q532.8 73.6 528 76.1Q523.3 78.7 516.9 79.9Q510.5 81.2 503.3 81.2ZM489.3 47.2H514.8Q514.8 45.5 514.1 44Q513.3 42.5 511.8 41.3Q510.3 40.1 508.1 39.4Q505.9 38.7 503.2 38.7Q498.9 38.7 496 39.8Q493.1 41 491.5 42.9Q489.8 44.9 489.3 47.2ZM545.4 80V27.2H563.4L564.8 35.7H565.7Q567.6 32.3 570.2 30.1Q572.8 27.9 575.8 26.9Q578.9 25.9 582 25.9Q584.2 25.9 586 26.2Q587.8 26.5 589.5 27.2V43.8H579.6Q576.5 43.8 574.2 44.7Q571.9 45.7 570.5 47.3Q569 49 568.2 51.2Q567.5 53.5 567.5 56.2V80ZM623.8 81.2Q617.9 81.2 612.1 80.2Q606.3 79.3 601.5 77.3Q596.7 75.4 593.7 72.2Q590.8 69.1 590.8 64.6Q590.8 64.3 590.8 63.9Q590.8 63.6 590.9 63.2H613.4Q613.3 63.5 613.3 63.8Q613.3 64.1 613.3 64.3Q613.4 66 614.9 67.1Q616.3 68.2 618.6 68.7Q621 69.3 623.8 69.3Q625.7 69.3 628.4 69.1Q631.1 68.9 633.1 68.1Q635.2 67.3 635.2 65.4Q635.2 63.5 632.1 62.8Q629.1 62 624.4 61.6Q619.6 61.2 614.4 60.5Q610.2 59.9 606.3 58.8Q602.4 57.8 599.2 56Q596.1 54.1 594.2 51.2Q592.3 48.2 592.3 43.9Q592.3 38.7 594.9 35.2Q597.5 31.8 602.1 29.7Q606.6 27.7 612.4 26.8Q618.2 26 624.6 26Q630 26 635.5 26.8Q641 27.6 645.5 29.4Q649.9 31.2 652.6 34.1Q655.3 37 655.3 41.2Q655.3 41.5 655.3 42Q655.3 42.4 655.2 42.6H632.9V41.8Q632.9 40.5 631.6 39.7Q630.2 38.8 628.3 38.3Q626.3 37.9 624.3 37.9Q623.4 37.9 621.7 38Q620 38 618.3 38.3Q616.6 38.6 615.4 39.3Q614.2 40 614.2 41.3Q614.2 42.9 616.5 43.5Q618.8 44.2 622.5 44.5Q626.3 44.8 630.7 45.2Q635.2 45.7 639.9 46.5Q644.5 47.3 648.4 49.1Q652.3 50.9 654.7 54.1Q657.1 57.3 657.1 62.5Q657.1 67.9 654.4 71.6Q651.7 75.2 647.1 77.3Q642.4 79.4 636.4 80.3Q630.4 81.2 623.8 81.2Z" fill="#14110f"/><polygon points="375.5,-2.7 378.2,6.7 387.7,9.2 379.7,14.7 380.3,24.5 372.5,18.5 363.4,22.1 366.7,12.9 360.4,5.3 370.2,5.6" fill="#f0432a" stroke="#f0432a" stroke-width="2.5" stroke-linejoin="round"/></g></svg></h1><button id="sound"></button></div>
   <div id="menu"></div>
 </main>
 
@@ -649,18 +674,50 @@ const picture=d=>{const x=document.createElement('template');x.innerHTML=`<svg v
 /* ---------- screens ---------- */
 let deck=decks[0];
 function show(id){for(const s of ['home','setup','results'])$(s).hidden=s!==id;scrollTo(0,0);for(const s of['setup','results','game'])paint($(s),deck);document.querySelector('meta[name=theme-color]').content=id==='home'?'#ffffff':looks[deck.id].k;if(id==='home')drawHome();if(id==='setup')drawSetup()}
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>$('setup').contains(b)?closeDeck():show(b.dataset.go));
 
 function drawSound(){
   $('sound').setAttribute('aria-label',opts.sound?'Turn sound off':'Turn sound on');
   $('sound').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="#14110f"/><path d="'+(opts.sound?'M16.500 8.500q3 3.500 0 7M19 5.500q5.500 6.500 0 13':'M17 9l5 6M22 9l-5 6')+'" fill="none" stroke="#14110f" stroke-width="2.200" stroke-linecap="round"/></svg>';
 }
 function drawHome(){
-  $('menu').replaceChildren(...decks.map(d=>paint(el('button',{className:'row',onclick(){deck=d;note('');show('setup')}},
+  $('menu').replaceChildren(...decks.map(d=>paint(el('button',{className:'row',onclick(e){openDeck(d,e.currentTarget)}},
     el('span',{},el('b',{textContent:d.name}),el('small',{textContent:plural(cardsIn(d).length,'card')})),picture(d)),d)));
   drawSound();
 }
 $('sound').onclick=()=>{opts.sound=!opts.sound;saveOpts();drawSound();if(opts.sound){audioOn();beep([660,880])}};
+/* ---------- opening and closing a category ----------
+   The tile's colour grows to fill the screen while its icon travels to the top of the page. Closing runs it backwards. */
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+let homeScroll=0;
+function travel(tile,open){
+  const page=$('setup'),a=tile.getBoundingClientRect(),i=tile.querySelector('svg'),j=$('sIcon').firstChild;
+  // compare the icons without their tilt, so only size and place change
+  const flat=e=>{const t=e.style.transform,s=e.style.transition;e.style.transition='none';e.style.transform='none';const b=e.getBoundingClientRect();e.style.transform=t;e.offsetWidth;e.style.transition=s;return b};
+  const x=flat(i),y=flat(j),w=innerWidth,h=innerHeight;
+  const opt={duration:open?420:320,easing:'cubic-bezier(.3,.9,.3,1)',fill:'both',direction:open?'normal':'reverse'};
+  const dx=x.left+x.width/2-y.left-y.width/2,dy=x.top+x.height/2-y.top-y.height/2;
+  const runs=[page.animate({clipPath:[`inset(${a.top}px ${w-a.right}px ${h-a.bottom}px ${a.left}px)`,'inset(0px 0px 0px 0px)']},opt),
+    j.animate({transform:[`translate(${dx}px,${dy}px) scale(${x.width/y.width}) rotate(-6deg)`,'translate(0px,0px) scale(1) rotate(-6deg)']},opt)];
+  for(const e of page.querySelectorAll('.link,#sName,#sLeft,fieldset,#play,.how'))runs.push(e.animate({opacity:[0,0,1],offset:[0,.35,1]},opt));
+  return Promise.all(runs.map(r=>r.finished)).catch(()=>{}).then(()=>runs.forEach(r=>r.cancel()));
+}
+async function openDeck(d,tile){
+  if(document.body.classList.contains('moving'))return;
+  deck=d;note('');homeScroll=scrollY;
+  if(still.matches||!tile.animate)return show('setup');
+  paint($('setup'),d);drawSetup();
+  $('setup').classList.add('over');$('setup').hidden=false;document.body.classList.add('moving');
+  await travel(tile,true);
+  $('setup').classList.remove('over');document.body.classList.remove('moving');show('setup');
+}
+async function closeDeck(){
+  if(document.body.classList.contains('moving'))return;
+  if(still.matches||!document.body.animate){show('home');scrollTo(0,homeScroll);return}
+  $('setup').classList.add('over');drawHome();$('home').hidden=false;scrollTo(0,homeScroll);document.body.classList.add('moving');
+  await travel($('menu').children[decks.indexOf(deck)],false);
+  $('setup').classList.remove('over');document.body.classList.remove('moving');show('home');scrollTo(0,homeScroll);
+}
 const chip=(type,name,text,checked,onchange)=>el('label',{},el('input',{type,name,checked,onchange}),el('span',{textContent:text}));
 
 const drawCount=()=>{$('sLeft').textContent=plural(cardsIn(deck).length,'card')};
@@ -747,6 +804,11 @@ function word(text){
 }
 const left=()=>game?.end?Math.max(0,(game.paused?game.keep:game.end-now())/1000):opts.seconds;
 const drawTime=()=>{$('time').style.transform=`scaleX(${game?.end?left()/opts.seconds:1})`};
+/* The last ten seconds: a bigger clock and a thick pulsing bar. The word refits the space that is left. */
+function hurry(on){
+  if($('stage').classList.contains('hurry')===on)return;
+  $('stage').classList.toggle('hurry',on);if(on)setTimeout(()=>{if(game?.text)word(game.text)},270);
+}
 function face(state,say){$('face').className=state;$('say').textContent=say;$('say').hidden=!say}
 function taps(...ids){for(const i of['tPass','tGo','tGood'])$(i).hidden=!ids.includes(i);$('taps').hidden=!ids.length}
 
@@ -757,7 +819,7 @@ async function startRound(){
   const full=document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});
   tilt.ok=false;removeEventListener('deviceorientation',onTilt);
   game={phase:'ask',log:[],pile:shuffle(cardsIn(deck))};
-  $('game').hidden=false;face('','');taps();$('clock').textContent=opts.seconds;layout();word('Get ready');
+  hurry(false);$('game').hidden=false;face('','');taps();$('clock').textContent=opts.seconds;layout();word('Get ready');
   await asked;await full;
   if(!game)return;
   addEventListener('deviceorientation',onTilt);stayAwake();
@@ -789,7 +851,7 @@ function step(){
       else{game.tilting=tilt.ok;game.zero=Math.max(-15,Math.min(15,tilt.pitch));game.end=t+opts.seconds*1000;game.sec=opts.seconds;beep([880],.2);nextCard()}}
   }else if(game.end){
     const s=Math.ceil(left());
-    if(s!==game.sec){game.sec=s;$('clock').textContent=s;if(s<=5&&s>0)beep([520],.07)}
+    if(s!==game.sec){game.sec=s;$('clock').textContent=s;if(s<=10&&s>0){hurry(true);beep([s<=3?700:520],.07)}}
     drawTime();
     if(left()<=0)return finish();
     const d=tilt.pitch-game.zero;
