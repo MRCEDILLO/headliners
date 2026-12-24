@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Headliners</title>
+<meta name="description" content="A party guessing game played with your phone on your forehead. Tip down for correct, up to pass.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='20' fill='%23f0432a'/%3E%3Cpath d='M48 14l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z' fill='%23ffd23f'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&display=swap" rel="stylesheet">
+<style>
+/* Layout: one .screen shows at a time (home, setup, results). #game sits over everything and turns itself sideways.
+   --k is the category's colour and --on the text colour that reads on it. */
+:root{color-scheme:light;--ink:#14110f;--soft:#645d57;--rail:#e4dfd9;--good:#0b8f5a;--pass:#14110f;--k:#fff;--on:#14110f;
+  --in-t:max(20px,env(safe-area-inset-top));--in-r:max(20px,env(safe-area-inset-right));--in-b:max(20px,env(safe-area-inset-bottom));--in-l:max(20px,env(safe-area-inset-left))}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:500 17px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+h1,h2,p{margin:0}
+h1,.row b,.big,.score b{font-weight:900;font-stretch:118%;letter-spacing:-.03em;line-height:1}
+svg{display:block;overflow:visible}
+.screen{min-height:100dvh;display:flex;flex-direction:column}
+.p1{fill:var(--a)}.p2{fill:var(--b)}.p3{fill:var(--c,#fff)}.dk{fill:var(--d,#14110f)}.ln{fill:none;stroke:var(--s,#14110f);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.groove{stroke:#4a4540;stroke-width:1.5}.note{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- home ---------- */
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(var(--in-t) + 8px) var(--in-r) 24px var(--in-l)}
+.head h1{font-size:clamp(34px,11.4vw,64px)}
+#sound{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:#f1eeea;display:grid;place-items:center}
+#sound svg{width:24px}
+#menu{flex:1;display:grid;grid-auto-rows:minmax(132px,1fr)}
+.row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;padding:14px var(--in-r) 14px var(--in-l);background:var(--k);color:var(--on);text-align:left;overflow:hidden}
+.row b{display:block;font-size:clamp(29px,8.6vw,46px)}
+.row small{display:block;font-size:16px;font-weight:600;margin-top:7px}
+.row svg{flex:none;width:clamp(104px,30vw,148px);transform:rotate(-6deg);transition:transform .2s}
+.row:hover svg,.row:active svg{transform:rotate(3deg) scale(1.07)}
+.row:focus-visible{outline-offset:-7px}
+
+/* ---------- category page ---------- */
+#setup{background:var(--k);color:var(--on)}
+.in{width:100%;max-width:620px;margin:0 auto;padding:var(--in-t) var(--in-r) var(--in-b) var(--in-l);flex:1;display:flex;flex-direction:column}
+.link{align-self:flex-start;border:0;background:none;padding:10px 0;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.title{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:6px 0 4px}
+.title h1{font-size:clamp(33px,10vw,64px)}
+.title p{font-weight:600;margin-top:8px}
+#sIcon{flex:none}
+.title svg{width:clamp(88px,26vw,150px);transform:rotate(-6deg)}
+fieldset{border:0;padding:0;margin:20px 0 0}legend{padding:0;font-weight:700;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative;display:block}
+.chips input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chips span{display:block;padding:9px 14px;border:2px solid currentColor;border-radius:999px;font-size:16px;font-weight:600}
+.chips input:checked+span{background:var(--on);border-color:var(--on);color:var(--k)}
+.chips input:focus-visible+span{outline:3px solid currentColor;outline-color:var(--on);outline-offset:3px}
+#sTime .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#sTime span{text-align:center;padding-inline:2px;white-space:nowrap;font-size:clamp(14px,4.1vw,16px)}
+.big{width:100%;min-height:72px;margin-top:26px;border:0;border-radius:18px;background:var(--ink);color:#fff;font-size:32px}
+.big:hover{background:#38312c}.big:active{transform:scale(.98)}
+.how{margin:28px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:center;font-size:15px;line-height:1.3;font-weight:600}
+.how svg{width:100%;max-width:78px;margin:0 auto 8px}
+.how .s{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.how .f{fill:currentColor}
+.msg{background:#fff;color:var(--ink);border-radius:12px;padding:12px 14px;font-size:16px;margin-bottom:6px}
+
+/* ---------- results ---------- */
+.top{background:var(--k);color:var(--on)}.top .in,.list{flex:none}
+.top .in{padding-bottom:18px}
+.score{display:flex;align-items:flex-end;gap:14px}
+.score b{font-size:clamp(120px,38vw,190px);line-height:.86}
+.score span{font-size:21px;font-weight:700;line-height:1.2}
+.list{width:100%;max-width:620px;margin:0 auto;padding:18px var(--in-r) var(--in-b) var(--in-l)}
+.hint{color:var(--soft);font-size:15px}
+.res{list-style:none;margin:10px 0 0;padding:0}
+.res li{display:flex;align-items:center;gap:10px;border-top:2px solid var(--rail);padding:8px 0}
+.res li>span{flex:1;font-weight:700;overflow-wrap:anywhere}
+.res small{display:block;font-size:15px;font-weight:500;color:var(--soft)}
+.mark{min-width:98px;min-height:44px;border:2px solid var(--pass);border-radius:999px;color:var(--pass);background:#fff;font-weight:700}
+.mark.good{background:var(--good);border-color:var(--good);color:#fff}.mark.last{border-color:var(--rail);color:var(--soft)}
+.foot{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:10px}
+
+/* ---------- the round ---------- */
+#game{position:fixed;inset:0;z-index:10;background:var(--k);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+#stage{position:absolute;left:50%;top:50%}
+#face{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:var(--k);color:var(--on);padding:8px max(18px,env(safe-area-inset-left),env(safe-area-inset-top)) 16px}
+#face.good{--k:var(--good);--on:#fff}#face.pass{--k:var(--pass);--on:#fff}
+#bar{flex:none;display:flex;align-items:center;justify-content:space-between;font:900 clamp(28px,8vmin,44px)/1 Archivo,sans-serif}
+#bar button{width:48px;height:48px;border:0;background:none;display:grid;place-items:center}
+#bar svg{width:22px}
+#word{flex:1;min-height:0;margin:0 2%;display:flex;flex-direction:column;justify-content:center;text-align:center;font-family:Archivo,sans-serif;font-weight:900;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
+#word div{line-height:1}
+#say{flex:none;text-align:center;padding:4px 0 12px;font-size:clamp(18px,5.6vmin,28px);line-height:1.25;font-weight:700}
+#taps{flex:none;display:flex;gap:10px;padding-bottom:8px}
+#taps button{flex:1;min-height:58px;border:0;border-radius:14px;color:#fff;background:var(--ink);font-weight:800;font-size:21px}
+#tGood{background:var(--good)!important;box-shadow:0 0 0 2px #fff}
+.good #taps,.pass #taps{visibility:hidden}
+#time{position:absolute;left:0;bottom:0;width:100%;height:10px;background:var(--ink);transform-origin:left}
+.pass #time{background:#fff}
+@media(prefers-reduced-motion:reduce){.row svg{transition:none}}
+</style>
+</head>
+<body>
+
+<main id="home" class="screen">
+  <div class="head"><h1>Headliners</h1><button id="sound"></button></div>
+  <div id="menu"></div>
+</main>
+
+<main id="setup" class="screen" hidden><div class="in">
+  <button class="link" data-go="home">All categories</button>
+  <p class="msg" id="note" role="status" hidden></p>
+  <div class="title"><div><h1 id="sName"></h1><p id="sLeft"></p></div><div id="sIcon"></div></div>
+  <fieldset id="sTime"><legend>Round length</legend><div class="chips"></div></fieldset>
+  <fieldset id="sGroups"><legend>Include</legend><div class="chips"></div></fieldset>
+  <button class="big" id="play">Play</button>
+  <ol class="how">
+    <li><svg viewBox="0 0 80 72" aria-hidden="true"><circle class="s" cx="40" cy="46" r="21"/><rect class="f" x="12" y="8" width="56" height="25" rx="5"/><circle class="f" cx="32" cy="46" r="3"/><circle class="f" cx="48" cy="46" r="3"/><path class="s" d="M33 55q7 6 14 0" style="stroke-width:4"/></svg>Phone sideways on your forehead</li>
+    <li><svg viewBox="0 0 80 72" aria-hidden="true"><rect class="f" x="12" y="6" width="56" height="25" rx="5"/><path class="s" d="M40 40v24m-11-11 11 11 11-11"/></svg>Got it? Tip the screen to the floor</li>
+    <li><svg viewBox="0 0 80 72" aria-hidden="true"><rect class="f" x="12" y="41" width="56" height="25" rx="5"/><path class="s" d="M40 32V8M29 19 40 8l11 11"/></svg>Stuck? Tip it to the ceiling to pass</li>
+  </ol>
+</div></main>
+
+<main id="results" class="screen" hidden>
+  <div class="top"><div class="in">
+    <button class="link" data-go="home">All categories</button>
+    <div class="score"><b id="rScore"></b><span id="rLine"></span></div>
+    <button class="big" id="again">Next player</button>
+  </div></div>
+  <div class="list">
+    <p class="hint" id="rHint"></p>
+    <ul class="res" id="rList"></ul>
+    <div class="foot"><button class="link" id="rSetup">Change settings</button></div>
+  </div>
+</main>
+
+<div id="game" hidden>
+  <div id="stage"><div id="face">
+    <div id="bar"><span id="clock"></span><button id="quit" aria-label="Pause"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 2h5v18H4zM13 2h5v18h-5z" fill="currentColor"/></svg></button></div>
+    <div id="word" aria-live="off"></div>
+    <div id="say" role="status"></div>
+    <div id="taps"><button id="tPass">Pass</button><button id="tGo">Start</button><button id="tGood">Correct</button></div>
+    <div id="time"></div>
+  </div></div>
+</div>
+
+<!-- ================= BUILT-IN CATEGORY: FAMOUS PEOPLE =================
+     Lines starting with # are the parts you can switch on and off.
+     Names are separated by a semicolon. Add or delete names here. -->
+<script type="text/plain" id="deck-famous">
+# Actors
+Tom Hanks; Tom Cruise; Brad Pitt; Leonardo DiCaprio; Johnny Depp; Will Smith; Morgan Freeman; Denzel Washington; Samuel L. Jackson; Robert De Niro; Al Pacino; Jack Nicholson
+Harrison Ford; Clint Eastwood; Sylvester Stallone; Arnold Schwarzenegger; Bruce Willis; Mel Gibson; Russell Crowe; Hugh Jackman; Chris Hemsworth; Liam Hemsworth; Chris Evans; Chris Pratt
+Robert Downey Jr.; Mark Ruffalo; Paul Rudd; Tom Holland; Tobey Maguire; Andrew Garfield; Benedict Cumberbatch; Tom Hiddleston; Idris Elba; Chadwick Boseman; Michael B. Jordan; Scarlett Johansson
+Gal Gadot; Cate Blanchett; Nicole Kidman; Margot Robbie; Naomi Watts; Toni Collette; Rebel Wilson; Rose Byrne; Isla Fisher; Geoffrey Rush; Heath Ledger; Eric Bana
+Jacob Elordi; Paul Hogan; Sam Neill; Magda Szubanski; Meryl Streep; Julia Roberts; Sandra Bullock; Angelina Jolie; Jennifer Aniston; Jennifer Lawrence; Anne Hathaway; Emma Stone
+Emma Watson; Emma Thompson; Natalie Portman; Keira Knightley; Kate Winslet; Kate Hudson; Charlize Theron; Halle Berry; Cameron Diaz; Drew Barrymore; Reese Witherspoon; Gwyneth Paltrow
+Jodie Foster; Demi Moore; Sharon Stone; Sigourney Weaver; Helen Mirren; Judi Dench; Maggie Smith; Julie Andrews; Audrey Hepburn; Marilyn Monroe; Elizabeth Taylor; Grace Kelly
+Judy Garland; Humphrey Bogart; James Dean; Marlon Brando; John Wayne; Fred Astaire; Charlie Chaplin; Shirley Temple; Sean Connery; Roger Moore; Pierce Brosnan; Daniel Craig
+Michael Caine; Anthony Hopkins; Ian McKellen; Patrick Stewart; Alan Rickman; Gary Oldman; Daniel Radcliffe; Rupert Grint; Tom Felton; Helena Bonham Carter; Robert Pattinson; Kristen Stewart
+Taylor Lautner; Orlando Bloom; Elijah Wood; Sean Bean; Martin Freeman; Colin Firth; Hugh Grant; Jude Law; Ewan McGregor; Liam Neeson; Colin Farrell; Cillian Murphy
+Jason Statham; Gerard Butler; David Tennant; Matt Smith; Tom Hardy; Christian Bale; Eddie Redmayne; Henry Cavill; Adam Driver; Carrie Fisher; Mark Hamill; Pedro Pascal
+Florence Pugh; Millie Bobby Brown; Finn Wolfhard; Sadie Sink; Winona Ryder; Jenna Ortega; Emilia Clarke; Kit Harington; Peter Dinklage; Sophie Turner; Jason Momoa; Olivia Colman
+Emily Blunt; John Krasinski; Anya Taylor-Joy; Timothée Chalamet; Zendaya; Austin Butler; Sydney Sweeney; Glen Powell; Ryan Gosling; Ryan Reynolds; Blake Lively; Rachel McAdams
+Lindsay Lohan; Amanda Seyfried; Tina Fey; Hilary Duff; Zac Efron; Vanessa Hudgens; Selena Gomez; Shia LaBeouf; Megan Fox; Mila Kunis; Ashton Kutcher; Kristen Bell
+Idina Menzel; Matt Damon; Ben Affleck; George Clooney; Dakota Johnson; Antonio Banderas; Penélope Cruz; Salma Hayek; Sofía Vergara; Eva Longoria; Jessica Alba; Viola Davis
+Whoopi Goldberg; Keanu Reeves; Nicolas Cage; John Travolta; Olivia Newton-John; Kevin Costner; Kevin Bacon; Kurt Russell; Patrick Swayze; Jeff Goldblum; Willem Dafoe; Matthew McConaughey
+Woody Harrelson; Owen Wilson; Vince Vaughn; Ben Stiller; Jack Black; Will Ferrell; Steve Carell; Jim Carrey; Adam Sandler; Robin Williams; Eddie Murphy; Chris Rock
+Kevin Hart; Dwayne Johnson; Vin Diesel; Paul Walker; Mark Wahlberg; Channing Tatum; Jonah Hill; Seth Rogen; James Franco; Bradley Cooper; Danny DeVito; Macaulay Culkin
+Richard Gere; Steve Martin; Bill Murray; Rowan Atkinson; John Cleese; Sacha Baron Cohen; Ricky Gervais; Stephen Fry; Hugh Laurie; Jackie Chan; Bruce Lee; Jet Li
+Lucy Liu; Shah Rukh Khan; Priyanka Chopra; Uma Thurman; Quentin Tarantino; Jared Leto; Joaquin Phoenix; Jake Gyllenhaal; Rami Malek; Jamie Foxx; Bryan Cranston; Aaron Paul
+Charlie Sheen; Sarah Jessica Parker; Kim Cattrall; Courteney Cox; Lisa Kudrow; Matthew Perry; Matt LeBlanc; David Schwimmer; Neil Patrick Harris; Jim Parsons; Kaley Cuoco; Patrick Dempsey
+Michael J. Fox; Jamie Lee Curtis; Tim Allen; Henry Winkler; William Shatner; Michael Keaton; David Hasselhoff; Pamela Anderson; Mr. T; Chuck Norris; Jean-Claude Van Damme; Kirsten Dunst
+Jennifer Love Hewitt; Melissa McCarthy; Kristen Wiig; Amy Poehler; Andy Samberg; Terry Crews; Josh Hutcherson; Dick Van Dyke; Betty White; Mike Myers; Dawn French; James Corden
+Catherine Zeta-Jones; Tyler Perry; Ice Cube; Queen Latifah; Taika Waititi; Jennifer Coolidge
+# Musicians
+Elvis Presley; Michael Jackson; Madonna; Prince; David Bowie; Freddie Mercury; Mick Jagger; Keith Richards; John Lennon; Paul McCartney; George Harrison; Ringo Starr
+Bob Dylan; Bob Marley; Jimi Hendrix; Kurt Cobain; Dave Grohl; Taylor Swift; Beyoncé; Rihanna; Lady Gaga; Katy Perry; Adele; Ed Sheeran
+Justin Bieber; Justin Timberlake; Britney Spears; Christina Aguilera; Jennifer Lopez; Shakira; Mariah Carey; Whitney Houston; Celine Dion; Cher; Tina Turner; Diana Ross
+Aretha Franklin; Billie Eilish; Olivia Rodrigo; Sabrina Carpenter; Dua Lipa; Ariana Grande; Miley Cyrus; Billy Ray Cyrus; Demi Lovato; Nick Jonas; Joe Jonas; Harry Styles
+Niall Horan; Liam Payne; Zayn Malik; Louis Tomlinson; Shawn Mendes; Camila Cabello; Bruno Mars; The Weeknd; Drake; Kendrick Lamar; Kanye West; Jay-Z
+Eminem; Dr. Dre; Snoop Dogg; 50 Cent; Tupac Shakur; The Notorious B.I.G.; Ice-T; Lil Wayne; Lil Nas X; Travis Scott; Post Malone; Tyler the Creator
+Doja Cat; Megan Thee Stallion; Cardi B; Nicki Minaj; Missy Elliott; Alicia Keys; John Legend; Usher; Pharrell Williams; Will.i.am; Fergie; Flo Rida
+Pitbull; Sean Paul; Vanilla Ice; MC Hammer; Akon; Lizzo; Elton John; Billy Joel; Rod Stewart; Phil Collins; Sting; George Michael
+Boy George; Bono; Bruce Springsteen; Jon Bon Jovi; Axl Rose; Slash; Steven Tyler; Ozzy Osbourne; Alice Cooper; Gene Simmons; Eric Clapton; Neil Diamond
+Stevie Nicks; Stevie Wonder; Ray Charles; James Brown; Marvin Gaye; Lionel Richie; Janet Jackson; Chuck Berry; Johnny Cash; Dolly Parton; Willie Nelson; Kenny Rogers
+Shania Twain; Keith Urban; Carrie Underwood; Lana Del Rey; Lorde; Sia; Pink; Avril Lavigne; Alanis Morissette; Gwen Stefani; Amy Winehouse; Lily Allen
+Charli XCX; Kylie Minogue; Dannii Minogue; Delta Goodrem; Guy Sebastian; Jessica Mauboy; Tones and I; Troye Sivan; The Kid LAROI; Vance Joy; John Farnham; Jimmy Barnes
+Michael Hutchence; Angus Young; Tina Arena; Robbie Williams; Chris Martin; Sam Smith; Lewis Capaldi; James Blunt; Susan Boyle; Tom Jones; Mel B; Mel C
+Emma Bunton; Geri Halliwell; Victoria Beckham; Frank Sinatra; Dean Martin; Louis Armstrong; Michael Bublé; Barry Manilow; Barbra Streisand; Meat Loaf; Weird Al Yankovic; Billie Joe Armstrong
+Travis Barker; Marilyn Manson; Bryan Adams; Seal; Rick Astley; Cyndi Lauper; Kelly Rowland; Kelly Clarkson; Adam Levine; Jason Derulo; John Mayer; Enrique Iglesias
+Ricky Martin; Bad Bunny; Luciano Pavarotti; Andrea Bocelli; Psy; Jungkook; Rosé; Jennie; Daft Punk; David Guetta; Calvin Harris; Avicii
+DJ Khaled; Wolfgang Amadeus Mozart; Ludwig van Beethoven; Johann Sebastian Bach; Benson Boone; Chappell Roan; Meghan Trainor; Carly Rae Jepsen; Lisa Manobal
+# Historical figures
+Julius Caesar; Cleopatra; Mark Antony; Nero; Spartacus; Alexander the Great; Aristotle; Plato; Socrates; Pythagoras; Archimedes; Tutankhamun
+Attila the Hun; Genghis Khan; Confucius; Buddha; Jesus; Moses; Saint Patrick; Saint Nicholas; William the Conqueror; Henry VIII; Anne Boleyn; Elizabeth I
+Mary Queen of Scots; Queen Victoria; Queen Elizabeth II; Prince Philip; Princess Diana; William Wallace; Guy Fawkes; Florence Nightingale; Winston Churchill; Margaret Thatcher; Napoleon Bonaparte; Marie Antoinette
+Joan of Arc; Catherine the Great; Grigori Rasputin; Anastasia Romanov; Vladimir Lenin; Joseph Stalin; Karl Marx; Mikhail Gorbachev; Anne Frank; Vlad the Impaler; Christopher Columbus; Marco Polo
+Che Guevara; Fidel Castro; Frida Kahlo; Mahatma Gandhi; Mother Teresa; Mao Zedong; Nelson Mandela; Martin Luther King Jr.; Malcolm X; Rosa Parks; Harriet Tubman; George Washington
+Thomas Jefferson; Benjamin Franklin; Alexander Hamilton; Abraham Lincoln; Theodore Roosevelt; Franklin D. Roosevelt; John F. Kennedy; Jackie Kennedy; Richard Nixon; Ronald Reagan; Pocahontas; Buffalo Bill
+Billy the Kid; Al Capone; Blackbeard; Captain James Cook; Ned Kelly; Burke and Wills; Eddie Mabo; Banjo Paterson; Harold Holt; Gough Whitlam; Bob Hawke; Mary MacKillop
+Nellie Melba; Neil Armstrong; Buzz Aldrin; Yuri Gagarin; Amelia Earhart; Edmund Hillary; Albert Einstein; Isaac Newton; Galileo Galilei; Charles Darwin; Marie Curie; Louis Pasteur
+Alexander Fleming; Nikola Tesla; Thomas Edison; Alexander Graham Bell; Alan Turing; J. Robert Oppenheimer; Stephen Hawking; Alfred Nobel; Louis Braille; Helen Keller; Sigmund Freud; Henry Ford
+Walt Disney; Harry Houdini; Coco Chanel; Christian Dior; Levi Strauss; Colonel Sanders; Leonardo da Vinci; Michelangelo; Rembrandt; Vincent van Gogh; Claude Monet; Pablo Picasso
+Salvador Dalí; Andy Warhol; William Shakespeare; Charles Dickens; Jane Austen; Edgar Allan Poe; Oscar Wilde; Mark Twain; Lewis Carroll; Beatrix Potter; Arthur Conan Doyle; Agatha Christie
+George Orwell; J. R. R. Tolkien; C. S. Lewis; Roald Dahl; Enid Blyton; Dr. Seuss; Ernest Hemingway; Hans Christian Andersen; The Brothers Grimm; Nostradamus; Pope John Paul II; Pope Francis
+Saddam Hussein
+# Sport stars
+Cristiano Ronaldo; Lionel Messi; Neymar; Kylian Mbappé; Erling Haaland; David Beckham; Wayne Rooney; Zinedine Zidane; Ronaldinho; Diego Maradona; Pelé; Harry Kane
+Mohamed Salah; Zlatan Ibrahimović; Tim Cahill; Harry Kewell; Sam Kerr; Michael Jordan; LeBron James; Kobe Bryant; Shaquille O'Neal; Stephen Curry; Kevin Durant; Magic Johnson
+Larry Bird; Dennis Rodman; Yao Ming; Ben Simmons; Roger Federer; Rafael Nadal; Novak Djokovic; Andy Murray; Serena Williams; Venus Williams; Maria Sharapova; Billie Jean King
+John McEnroe; Naomi Osaka; Lleyton Hewitt; Pat Rafter; Nick Kyrgios; Ash Barty; Rod Laver; Dylan Alcott; Don Bradman; Shane Warne; Ricky Ponting; Steve Waugh
+Glenn McGrath; Adam Gilchrist; Brett Lee; David Warner; Steve Smith; Pat Cummins; Ellyse Perry; Sachin Tendulkar; Virat Kohli; Tiger Woods; Greg Norman; Usain Bolt
+Cathy Freeman; Raygun; Michael Phelps; Ian Thorpe; Grant Hackett; Dawn Fraser; Ariarne Titmus; Emma McKeon; Simone Biles; Steven Bradbury; Tony Hawk; Kelly Slater
+Mick Fanning; Muhammad Ali; Mike Tyson; Floyd Mayweather; Manny Pacquiao; Tyson Fury; Conor McGregor; Ronda Rousey; Hulk Hogan; John Cena; The Undertaker; Stone Cold Steve Austin
+André the Giant; Lewis Hamilton; Max Verstappen; Michael Schumacher; Daniel Ricciardo; Oscar Piastri; Mark Webber; Peter Brock; Lance Armstrong; Cadel Evans; Tom Brady; Patrick Mahomes
+Travis Kelce; O. J. Simpson; Babe Ruth; Wayne Gretzky; Sonny Bill Williams; Johnathan Thurston; Billy Slater; Dustin Martin; Lance Franklin; Gary Ablett; Adam Goodes; Ben Cousins
+# TV, comedy and internet
+Oprah Winfrey; Ellen DeGeneres; Jimmy Fallon; Jimmy Kimmel; Stephen Colbert; Conan O'Brien; David Letterman; Trevor Noah; Graham Norton; Dr. Phil; Jerry Springer; Judge Judy
+Steve Harvey; Simon Cowell; Ryan Seacrest; Piers Morgan; Sharon Osbourne; Tyra Banks; Heidi Klum; RuPaul; Ant and Dec; Kim Kardashian; Khloé Kardashian; Kourtney Kardashian
+Kris Jenner; Kylie Jenner; Kendall Jenner; Caitlyn Jenner; Paris Hilton; Nicole Richie; Jessica Simpson; Hailey Bieber; Bella Hadid; Gigi Hadid; Kate Moss; Naomi Campbell
+Cindy Crawford; Elle Macpherson; Miranda Kerr; Ralph Lauren; Calvin Klein; Steve Irwin; Terri Irwin; Bindi Irwin; Robert Irwin; David Attenborough; Bear Grylls; Hamish Blake
+Andy Lee; Karl Stefanovic; Lisa Wilkinson; Waleed Aly; Carrie Bickmore; Dave Hughes; Grant Denyer; Sonia Kruger; Osher Günsberg; Bert Newton; Eddie McGuire; Kyle Sandilands
+Jackie O; Sophie Monk; Celeste Barber; Barry Humphries; Jerry Seinfeld; Dave Chappelle; Joe Rogan; Amy Schumer; Jimmy Carr; Billy Connolly; Pete Davidson; Matt Rife
+David Copperfield; David Blaine; Gordon Ramsay; Jamie Oliver; Nigella Lawson; Heston Blumenthal; Guy Fieri; Martha Stewart; Salt Bae; MrBeast; PewDiePie; Logan Paul
+Jake Paul; KSI; Ninja; Kai Cenat; IShowSpeed; Emma Chamberlain; James Charles; Charli D'Amelio; Khaby Lame; Marie Kondo; Molly-Mae Hague; Jeremy Clarkson
+Bill Nye; Mister Rogers; Bob Ross; Steven Spielberg; George Lucas; James Cameron; Christopher Nolan; Alfred Hitchcock; Peter Jackson; Tim Burton; Baz Luhrmann; Stan Lee
+Hugh Hefner
+# Leaders, business and books
+Donald Trump; Melania Trump; Ivanka Trump; Barack Obama; Michelle Obama; Joe Biden; Kamala Harris; Hillary Clinton; Bill Clinton; Monica Lewinsky; George W. Bush; Bernie Sanders
+JD Vance; Vladimir Putin; Volodymyr Zelenskyy; Xi Jinping; Kim Jong Un; Angela Merkel; Emmanuel Macron; Justin Trudeau; Jacinda Ardern; Tony Blair; Boris Johnson; Anthony Albanese
+Scott Morrison; Malcolm Turnbull; Tony Abbott; Julia Gillard; Kevin Rudd; John Howard; Pauline Hanson; King Charles III; Queen Camilla; Prince William; Kate Middleton; Prince Harry
+Meghan Markle; Princess Anne; Queen Mary of Denmark; The Dalai Lama; Greta Thunberg; Malala Yousafzai; Julian Assange; Jane Goodall; Bill Gates; Steve Jobs; Tim Cook; Mark Zuckerberg
+Elon Musk; Jeff Bezos; Richard Branson; Warren Buffett; Rupert Murdoch; Gina Rinehart; Dick Smith; J. K. Rowling; Stephen King; Banksy
+</script>
+<!-- ================= BUILT-IN CATEGORY: COUNTRIES =================
+     The 193 United Nations members, plus Vatican City, Palestine, Kosovo and Taiwan. -->
+<script type="text/plain" id="deck-countries">
+# Africa
+Algeria; Angola; Benin; Botswana; Burkina Faso; Burundi; Cabo Verde; Cameroon; Central African Republic; Chad; Comoros; Democratic Republic of the Congo; Republic of the Congo; Djibouti; Egypt; Equatorial Guinea; Eritrea; Eswatini
+Ethiopia; Gabon; The Gambia; Ghana; Guinea; Guinea-Bissau; Ivory Coast; Kenya; Lesotho; Liberia; Libya; Madagascar; Malawi; Mali; Mauritania; Mauritius; Morocco; Mozambique
+Namibia; Niger; Nigeria; Rwanda; São Tomé and Príncipe; Senegal; Seychelles; Sierra Leone; Somalia; South Africa; South Sudan; Sudan; Tanzania; Togo; Tunisia; Uganda; Zambia; Zimbabwe
+# Asia and the Middle East
+Afghanistan; Armenia; Azerbaijan; Bahrain; Bangladesh; Bhutan; Brunei; Cambodia; China; Cyprus; Georgia; India; Indonesia; Iran; Iraq; Israel
+Japan; Jordan; Kazakhstan; Kuwait; Kyrgyzstan; Laos; Lebanon; Malaysia; Maldives; Mongolia; Myanmar; Nepal; North Korea; Oman; Pakistan; Palestine
+Philippines; Qatar; Saudi Arabia; Singapore; South Korea; Sri Lanka; Syria; Taiwan; Tajikistan; Thailand; Timor-Leste; Turkey; Turkmenistan; United Arab Emirates; Uzbekistan; Vietnam; Yemen
+# Europe
+Albania; Andorra; Austria; Belarus; Belgium; Bosnia and Herzegovina; Bulgaria; Croatia; Czech Republic; Denmark; Estonia; Finland; France; Germany; Greece
+Hungary; Iceland; Ireland; Italy; Kosovo; Latvia; Liechtenstein; Lithuania; Luxembourg; Malta; Moldova; Monaco; Montenegro; Netherlands; North Macedonia
+Norway; Poland; Portugal; Romania; Russia; San Marino; Serbia; Slovakia; Slovenia; Spain; Sweden; Switzerland; Ukraine; United Kingdom; Vatican City
+# The Americas
+Antigua and Barbuda; Argentina; The Bahamas; Barbados; Belize; Bolivia; Brazil; Canada; Chile; Colombia; Costa Rica; Cuba
+Dominica; Dominican Republic; Ecuador; El Salvador; Grenada; Guatemala; Guyana; Haiti; Honduras; Jamaica; Mexico; Nicaragua
+Panama; Paraguay; Peru; Saint Kitts and Nevis; Saint Lucia; Saint Vincent and the Grenadines; Suriname; Trinidad and Tobago; United States of America; Uruguay; Venezuela
+# Oceania
+Australia; Fiji; Kiribati; Marshall Islands; Micronesia; Nauru; New Zealand; Palau; Papua New Guinea; Samoa; Solomon Islands; Tonga; Tuvalu; Vanuatu
+</script>
+<!-- ================= BUILT-IN CATEGORY: MOVIES ================= -->
+<script type="text/plain" id="deck-movies">
+# Action and adventure
+Raiders of the Lost Ark; Indiana Jones and the Last Crusade; Die Hard; Top Gun; Top Gun: Maverick; Mission: Impossible; The Fast and the Furious; Gladiator; Braveheart; Troy; 300; Mad Max; Mad Max: Fury Road; Speed; Point Break; Rambo; Rocky; Creed; The Karate Kid; Lethal Weapon; Rush Hour; Bad Boys; Beverly Hills Cop; Con Air; Face/Off; The Rock; Armageddon; Twister; Twisters; Titanic
+Pirates of the Caribbean; The Mummy; The Mask of Zorro; National Treasure; Tomb Raider; Charlie's Angels; Mr. & Mrs. Smith; The Bourne Identity; Casino Royale; Skyfall; Goldfinger; GoldenEye; No Time to Die; Kingsman; John Wick; Taken; The Expendables; The Italian Job; Ocean's Eleven; Kill Bill; Crouching Tiger, Hidden Dragon; Enter the Dragon; Saving Private Ryan; Black Hawk Down; Dunkirk; 1917; Hacksaw Ridge; Gallipoli; The Revenant; Cast Away
+Jaws; Jurassic Park; Jurassic World; King Kong; Godzilla; The Meg; Batman; Batman Begins; The Dark Knight; The Batman; Superman; Man of Steel; Wonder Woman; Aquaman; Justice League; Suicide Squad; Spider-Man; Spider-Man: No Way Home; Iron Man; Thor; Thor: Ragnarok; Captain America; The Avengers; Avengers: Endgame; Black Panther; Black Widow; Doctor Strange; Ant-Man; Guardians of the Galaxy; Deadpool
+Deadpool & Wolverine; X-Men; Logan; Fantastic Four; Venom; The Incredible Hulk; Captain Marvel; Shazam!; Zorro; Robin Hood: Prince of Thieves; The Great Escape; The Good, the Bad and the Ugly; Butch Cassidy and the Sundance Kid; Bullet Train; Free Guy; Uncharted; Ready Player One; The Hunger Games; Divergent; The Maze Runner
+# Sci-fi and fantasy
+Star Wars; The Empire Strikes Back; Return of the Jedi; The Phantom Menace; The Force Awakens; Rogue One; Star Trek; E.T. the Extra-Terrestrial; Back to the Future; The Terminator; Terminator 2: Judgment Day; Alien; Aliens; Predator; RoboCop; Total Recall; Blade Runner; The Matrix; Inception; Interstellar; Avatar; Avatar: The Way of Water; Dune; Gravity; The Martian; Apollo 13; Arrival; Tenet; Men in Black; Independence Day
+Transformers; Pacific Rim; War of the Worlds; Planet of the Apes; 2001: A Space Odyssey; Close Encounters of the Third Kind; The Fifth Element; I, Robot; Minority Report; A Quiet Place; District 9; Cocoon; Honey, I Shrunk the Kids; The Truman Show; Edward Scissorhands; The Lord of the Rings; The Fellowship of the Ring; The Two Towers; The Return of the King; The Hobbit; The Chronicles of Narnia; Harry Potter and the Philosopher's Stone; Harry Potter and the Chamber of Secrets; Harry Potter and the Prisoner of Azkaban; Harry Potter and the Goblet of Fire; Harry Potter and the Deathly Hallows; Fantastic Beasts and Where to Find Them; Twilight; The Princess Bride; The NeverEnding Story
+Labyrinth; Hook; Big; Ghostbusters; Gremlins; Jumanji; Jumanji: Welcome to the Jungle; Night at the Museum; Percy Jackson; Maleficent; Alice in Wonderland; Charlie and the Chocolate Factory; Willy Wonka & the Chocolate Factory; Wonka; Teen Wolf; Freaky Friday; Groundhog Day; Everything Everywhere All at Once; Poor Things; Clash of the Titans
+# Comedy
+Home Alone; Home Alone 2: Lost in New York; Mrs. Doubtfire; Dumb and Dumber; The Mask; Ace Ventura: Pet Detective; Liar Liar; Bruce Almighty; Yes Man; Austin Powers; Wayne's World; Anchorman; Step Brothers; Talladega Nights; Blades of Glory; Elf; Old School; Wedding Crashers; Zoolander; Dodgeball; Meet the Parents; There's Something About Mary; Happy Gilmore; Billy Madison; Big Daddy; Click; 50 First Dates; Grown Ups; The Waterboy; The Wedding Singer
+The Hangover; Superbad; Pineapple Express; Knocked Up; The 40-Year-Old Virgin; 21 Jump Street; Ted; Bad Santa; Borat; Mean Girls; Clueless; Legally Blonde; Bridesmaids; Pitch Perfect; The Devil Wears Prada; Miss Congeniality; White Chicks; Scary Movie; American Pie; Napoleon Dynamite; School of Rock; Nacho Libre; Tropic Thunder; Shaun of the Dead; Hot Fuzz; Johnny English; Mr. Bean's Holiday; Monty Python and the Holy Grail; Life of Brian; Airplane!
+The Naked Gun; Blazing Saddles; Caddyshack; Animal House; Coming to America; Trading Places; The Nutty Professor; Dr. Dolittle; Norbit; Big Momma's House; Sister Act; Beetlejuice; The Addams Family; Weekend at Bernie's; Ferris Bueller's Day Off; The Breakfast Club; Bill & Ted's Excellent Adventure; City Slickers; Father of the Bride; Cheaper by the Dozen; We're the Millers; Game Night; Crocodile Dundee; The Castle; Muriel's Wedding; Kenny; The Dish; Priscilla, Queen of the Desert; Red Dog; Barbie
+# Animated and family
+Toy Story; Finding Nemo; Finding Dory; The Incredibles; Monsters, Inc.; Cars; Ratatouille; WALL-E; Up; Brave; Inside Out; Inside Out 2; Coco; Soul; Luca; Turning Red; Elemental; A Bug's Life; The Lion King; Aladdin; Beauty and the Beast; The Little Mermaid; Mulan; Pocahontas; Hercules; Tarzan; The Jungle Book; Lilo & Stitch; Cinderella; Snow White and the Seven Dwarfs
+Sleeping Beauty; Pinocchio; Dumbo; Bambi; Peter Pan; Lady and the Tramp; One Hundred and One Dalmatians; The Aristocats; Robin Hood; The Hunchback of Notre Dame; The Princess and the Frog; Tangled; Frozen; Moana; Encanto; Zootopia; Big Hero 6; Wreck-It Ralph; Shrek; Shrek 2; Puss in Boots; Madagascar; Kung Fu Panda; How to Train Your Dragon; Shark Tale; Bee Movie; Megamind; Trolls; The Boss Baby; The Wild Robot
+Despicable Me; Minions; Sing; The Secret Life of Pets; The Super Mario Bros. Movie; Ice Age; Rio; Happy Feet; The Lego Movie; Hotel Transylvania; Cloudy with a Chance of Meatballs; Spirited Away; My Neighbour Totoro; Chicken Run; Wallace & Gromit: The Curse of the Were-Rabbit; Coraline; The Nightmare Before Christmas; Corpse Bride; Fantastic Mr. Fox; The Polar Express; The Grinch; Space Jam; Who Framed Roger Rabbit; Spider-Man: Into the Spider-Verse; KPop Demon Hunters; The Simpsons Movie; Babe; Paddington; Stuart Little; Matilda
+The Parent Trap; Free Willy; Beethoven; Air Bud; Marley & Me; Hachi; Garfield; Scooby-Doo; Sonic the Hedgehog; A Minecraft Movie; Detective Pikachu; Alvin and the Chipmunks; The Muppets; Spy Kids; High School Musical; Camp Rock; The Princess Diaries; Enchanted; The Sandlot; Cool Runnings; The Mighty Ducks; Bridge to Terabithia; Holes; Charlotte's Web; Storm Boy; Nanny McPhee; The Smurfs; Flubber; Casper
+# Drama, romance and musicals
+Forrest Gump; The Shawshank Redemption; The Green Mile; The Godfather; Goodfellas; Scarface; Casino; The Departed; The Wolf of Wall Street; Catch Me If You Can; Pulp Fiction; Reservoir Dogs; Django Unchained; Inglourious Basterds; Once Upon a Time in Hollywood; Fight Club; American Beauty; American Psycho; Joker; Oppenheimer; The Social Network; Good Will Hunting; Dead Poets Society; Rain Man; A Beautiful Mind; Slumdog Millionaire; Life of Pi; The King's Speech; Schindler's List; The Pianist
+12 Years a Slave; Hidden Figures; The Help; The Blind Side; Million Dollar Baby; Moneyball; Jerry Maguire; Erin Brockovich; A Few Good Men; Philadelphia; To Kill a Mockingbird; Gone with the Wind; Casablanca; Citizen Kane; Lawrence of Arabia; Breakfast at Tiffany's; The Great Gatsby; Romeo + Juliet; Pride & Prejudice; Little Women; Sense and Sensibility; Shakespeare in Love; Four Weddings and a Funeral; Notting Hill; Love Actually; Bridget Jones's Diary; Pretty Woman; Runaway Bride; Sleepless in Seattle; You've Got Mail
+When Harry Met Sally; Ghost; The Notebook; A Walk to Remember; Dirty Dancing; Footloose; Flashdance; Step Up; Magic Mike; 10 Things I Hate About You; She's All That; How to Lose a Guy in 10 Days; The Proposal; 27 Dresses; Crazy Rich Asians; Crazy, Stupid, Love; Sweet Home Alabama; Maid in Manhattan; P.S. I Love You; Me Before You; The Fault in Our Stars; To All the Boys I've Loved Before; Anyone but You; Fifty Shades of Grey; La La Land; The Greatest Showman; Mamma Mia!; Grease; Hairspray; Chicago
+Moulin Rouge!; Les Misérables; The Phantom of the Opera; Cats; Wicked; The Wizard of Oz; The Sound of Music; Mary Poppins; Singin' in the Rain; West Side Story; Annie; Oliver!; Fiddler on the Roof; My Fair Lady; Chitty Chitty Bang Bang; Saturday Night Fever; The Rocky Horror Picture Show; Bohemian Rhapsody; Rocketman; Elvis; A Star Is Born; 8 Mile; Walk the Line; Billy Elliot; The Full Monty; Bend It Like Beckham; The Pursuit of Happyness; Lion; Australia; Parasite
+# Horror and thriller
+Psycho; The Birds; The Shining; The Exorcist; Halloween; Friday the 13th; A Nightmare on Elm Street; The Texas Chain Saw Massacre; Scream; I Know What You Did Last Summer; Saw; The Conjuring; Annabelle; Insidious; Paranormal Activity; The Blair Witch Project; The Ring; The Grudge; It; Carrie; Child's Play; M3GAN; Get Out; Us; Nope; Hereditary; Midsommar; The Babadook; Wolf Creek; Final Destination
+The Sixth Sense; Signs; The Silence of the Lambs; Hannibal; Se7en; Shutter Island; Gone Girl; The Girl with the Dragon Tattoo; Zodiac; Misery; Fatal Attraction; Basic Instinct; Black Swan; Bird Box; The Others; The Purge; World War Z; Zombieland; 28 Days Later; I Am Legend; Resident Evil; Anaconda; Snakes on a Plane; Poltergeist; The Lost Boys; Dracula; Frankenstein; Interview with the Vampire; Knives Out; Murder on the Orient Express
+Smile; Split; Cocaine Bear; Five Nights at Freddy's; Nosferatu; Sinners; Saltburn; The Menu; Panic Room; Phone Booth
+</script>
+<!-- ================= BUILT-IN CATEGORY: MUSIC =================
+     Each card is: Song title | Artist. The artist shows in small letters to help the people giving clues. -->
+<script type="text/plain" id="deck-music">
+# Pop
+Shake It Off | Taylor Swift; Blank Space | Taylor Swift; Love Story | Taylor Swift; You Belong with Me | Taylor Swift; Anti-Hero | Taylor Swift; Cruel Summer | Taylor Swift; Bad Blood | Taylor Swift; Baby One More Time | Britney Spears; Oops!... I Did It Again | Britney Spears; Toxic | Britney Spears; Womanizer | Britney Spears; Bad Romance | Lady Gaga; Poker Face | Lady Gaga; Just Dance | Lady Gaga; Shallow | Lady Gaga and Bradley Cooper; Firework | Katy Perry; Roar | Katy Perry; Teenage Dream | Katy Perry; California Gurls | Katy Perry; Hot n Cold | Katy Perry
+Rolling in the Deep | Adele; Someone Like You | Adele; Hello | Adele; Set Fire to the Rain | Adele; Shape of You | Ed Sheeran; Perfect | Ed Sheeran; Thinking Out Loud | Ed Sheeran; Bad Habits | Ed Sheeran; Baby | Justin Bieber; Sorry | Justin Bieber; Love Yourself | Justin Bieber; Peaches | Justin Bieber; Watermelon Sugar | Harry Styles; As It Was | Harry Styles; What Makes You Beautiful | One Direction; Story of My Life | One Direction; Uptown Funk | Mark Ronson and Bruno Mars; Just the Way You Are | Bruno Mars; Grenade | Bruno Mars; Locked Out of Heaven | Bruno Mars
+Wrecking Ball | Miley Cyrus; Flowers | Miley Cyrus; Party in the U.S.A. | Miley Cyrus; Thank U, Next | Ariana Grande; 7 Rings | Ariana Grande; Problem | Ariana Grande; Bad Guy | Billie Eilish; Birds of a Feather | Billie Eilish; Drivers License | Olivia Rodrigo; Good 4 U | Olivia Rodrigo; Espresso | Sabrina Carpenter; Please Please Please | Sabrina Carpenter; Levitating | Dua Lipa; New Rules | Dua Lipa; Don't Start Now | Dua Lipa; Pink Pony Club | Chappell Roan; Good Luck, Babe! | Chappell Roan; Hot to Go! | Chappell Roan; Beautiful Things | Benson Boone; APT. | Rosé and Bruno Mars
+Call Me Maybe | Carly Rae Jepsen; All About That Bass | Meghan Trainor; Happy | Pharrell Williams; Royals | Lorde; Chandelier | Sia; Cheap Thrills | Sia; Stay with Me | Sam Smith; Someone You Loved | Lewis Capaldi; You're Beautiful | James Blunt; Bleeding Love | Leona Lewis; A Thousand Miles | Vanessa Carlton; Unwritten | Natasha Bedingfield; Since U Been Gone | Kelly Clarkson; Stronger | Kelly Clarkson; Complicated | Avril Lavigne; Sk8er Boi | Avril Lavigne; So What | Pink; Get the Party Started | Pink; Just Give Me a Reason | Pink; I'm Yours | Jason Mraz
+Hips Don't Lie | Shakira; Whenever, Wherever | Shakira; Waka Waka | Shakira; Livin' la Vida Loca | Ricky Martin; Despacito | Luis Fonsi; Macarena | Los del Río; Gangnam Style | Psy; Dynamite | BTS; Golden | HUNTR/X; Wannabe | Spice Girls; Spice Up Your Life | Spice Girls; I Want It That Way | Backstreet Boys; Everybody (Backstreet's Back) | Backstreet Boys; Bye Bye Bye | NSYNC; Barbie Girl | Aqua; Mmmbop | Hanson; Genie in a Bottle | Christina Aguilera; Beautiful | Christina Aguilera; Torn | Natalie Imbruglia; My Heart Will Go On | Celine Dion
+Billie Jean | Michael Jackson; Beat It | Michael Jackson; Thriller | Michael Jackson; Smooth Criminal | Michael Jackson; Man in the Mirror | Michael Jackson; Like a Virgin | Madonna; Material Girl | Madonna; Like a Prayer | Madonna; Vogue | Madonna; Purple Rain | Prince; When Doves Cry | Prince; Girls Just Want to Have Fun | Cyndi Lauper; Time After Time | Cyndi Lauper; Wake Me Up Before You Go-Go | Wham!; Careless Whisper | George Michael; Faith | George Michael; Karma Chameleon | Culture Club; Take On Me | A-ha; Never Gonna Give You Up | Rick Astley; Sweet Dreams (Are Made of This) | Eurythmics
+Don't You Want Me | The Human League; Tainted Love | Soft Cell; I Wanna Dance with Somebody | Whitney Houston; I Will Always Love You | Whitney Houston; The Greatest Love of All | Whitney Houston; All by Myself | Celine Dion; Hero | Mariah Carey; Believe | Cher; If I Could Turn Back Time | Cher; Total Eclipse of the Heart | Bonnie Tyler; Holding Out for a Hero | Bonnie Tyler; Rocket Man | Elton John; Tiny Dancer | Elton John; Your Song | Elton John; I'm Still Standing | Elton John; Crocodile Rock | Elton John; Uptown Girl | Billy Joel; Piano Man | Billy Joel; We Didn't Start the Fire | Billy Joel; In the Air Tonight | Phil Collins
+Angels | Robbie Williams; Rock DJ | Robbie Williams; Tubthumping | Chumbawamba; Dance Monkey | Tones and I; Stay | The Kid LAROI and Justin Bieber; Blinding Lights | The Weeknd; Can't Feel My Face | The Weeknd; Stitches | Shawn Mendes; Señorita | Shawn Mendes and Camila Cabello; Havana | Camila Cabello; Sugar | Maroon 5; Moves Like Jagger | Maroon 5; She Will Be Loved | Maroon 5; Counting Stars | OneRepublic; Hey, Soul Sister | Train; Bad Day | Daniel Powter; Fireflies | Owl City; Budapest | George Ezra; Shotgun | George Ezra; Riptide | Vance Joy
+# Rock
+Bohemian Rhapsody | Queen; We Will Rock You | Queen; We Are the Champions | Queen; Don't Stop Me Now | Queen; Another One Bites the Dust | Queen; Under Pressure | Queen and David Bowie; Somebody to Love | Queen; I Want to Break Free | Queen; Hey Jude | The Beatles; Let It Be | The Beatles; Yesterday | The Beatles; Here Comes the Sun | The Beatles; Twist and Shout | The Beatles; Yellow Submarine | The Beatles; Come Together | The Beatles; All You Need Is Love | The Beatles; Help! | The Beatles; I Want to Hold Your Hand | The Beatles; Imagine | John Lennon; Satisfaction | The Rolling Stones
+Paint It Black | The Rolling Stones; Start Me Up | The Rolling Stones; Stairway to Heaven | Led Zeppelin; Hotel California | Eagles; Smoke on the Water | Deep Purple; Another Brick in the Wall | Pink Floyd; Wish You Were Here | Pink Floyd; Space Oddity | David Bowie; Heroes | David Bowie; Let's Dance | David Bowie; Go Your Own Way | Fleetwood Mac; Dreams | Fleetwood Mac; Sweet Child o' Mine | Guns N' Roses; Welcome to the Jungle | Guns N' Roses; November Rain | Guns N' Roses; Livin' on a Prayer | Bon Jovi; You Give Love a Bad Name | Bon Jovi; It's My Life | Bon Jovi; Don't Stop Believin' | Journey; Eye of the Tiger | Survivor
+The Final Countdown | Europe; Jump | Van Halen; Pour Some Sugar on Me | Def Leppard; I Don't Want to Miss a Thing | Aerosmith; Walk This Way | Aerosmith; I Love Rock 'n' Roll | Joan Jett; Born to Run | Bruce Springsteen; Born in the U.S.A. | Bruce Springsteen; Dancing in the Dark | Bruce Springsteen; Summer of '69 | Bryan Adams; Free Fallin' | Tom Petty; Sweet Home Alabama | Lynyrd Skynyrd; Bad Moon Rising | Creedence Clearwater Revival; Born to Be Wild | Steppenwolf; You Really Got Me | The Kinks; Wild Thing | The Troggs; Light My Fire | The Doors; Purple Haze | Jimi Hendrix; Layla | Eric Clapton; Tears in Heaven | Eric Clapton
+Every Breath You Take | The Police; Roxanne | The Police; With or Without You | U2; Beautiful Day | U2; Don't You (Forget About Me) | Simple Minds; Africa | Toto; Hold the Line | Toto; Mr. Blue Sky | Electric Light Orchestra; Bat Out of Hell | Meat Loaf; I'd Do Anything for Love | Meat Loaf; Rock and Roll All Nite | Kiss; Enter Sandman | Metallica; Nothing Else Matters | Metallica; Smells Like Teen Spirit | Nirvana; Come as You Are | Nirvana; Creep | Radiohead; Wonderwall | Oasis; Don't Look Back in Anger | Oasis; Bitter Sweet Symphony | The Verve; Song 2 | Blur
+Zombie | The Cranberries; Losing My Religion | R.E.M.; Everybody Hurts | R.E.M.; Under the Bridge | Red Hot Chili Peppers; Californication | Red Hot Chili Peppers; Ironic | Alanis Morissette; Basket Case | Green Day; Boulevard of Broken Dreams | Green Day; American Idiot | Green Day; Good Riddance (Time of Your Life) | Green Day; All the Small Things | Blink-182; Teenage Dirtbag | Wheatus; Smooth | Santana; Iris | Goo Goo Dolls; How You Remind Me | Nickelback; Rockstar | Nickelback; Photograph | Nickelback; In the End | Linkin Park; Numb | Linkin Park; Bring Me to Life | Evanescence
+Mr. Brightside | The Killers; Seven Nation Army | The White Stripes; Welcome to the Black Parade | My Chemical Romance; Sugar, We're Goin Down | Fall Out Boy; Misery Business | Paramore; Yellow | Coldplay; Fix You | Coldplay; Viva la Vida | Coldplay; The Scientist | Coldplay; A Sky Full of Stars | Coldplay; Sex on Fire | Kings of Leon; Use Somebody | Kings of Leon; Chasing Cars | Snow Patrol; I Bet You Look Good on the Dancefloor | Arctic Monkeys; Do I Wanna Know? | Arctic Monkeys; Believer | Imagine Dragons; Radioactive | Imagine Dragons; Thunder | Imagine Dragons; Everlong | Foo Fighters; Learn to Fly | Foo Fighters
+All Star | Smash Mouth; Kryptonite | 3 Doors Down; Stressed Out | Twenty One Pilots; Ride | Twenty One Pilots; High and Dry | Radiohead; Pumped Up Kicks | Foster the People; Take Me to Church | Hozier; Ho Hey | The Lumineers; Little Lion Man | Mumford & Sons; Blitzkrieg Bop | Ramones
+# Hip hop and R&B
+Lose Yourself | Eminem; The Real Slim Shady | Eminem; Stan | Eminem; Without Me | Eminem; Love the Way You Lie | Eminem and Rihanna; In da Club | 50 Cent; Candy Shop | 50 Cent; Drop It Like It's Hot | Snoop Dogg; Still D.R.E. | Dr. Dre; Gangsta's Paradise | Coolio; Ice Ice Baby | Vanilla Ice; U Can't Touch This | MC Hammer; Baby Got Back | Sir Mix-a-Lot; Jump Around | House of Pain; Gettin' Jiggy wit It | Will Smith; Men in Black | Will Smith; Hypnotize | The Notorious B.I.G.; Juicy | The Notorious B.I.G.; California Love | 2Pac
+Changes | 2Pac; Killing Me Softly | Fugees; Hey Ya! | Outkast; Ms. Jackson | Outkast; Hot in Herre | Nelly; Dilemma | Nelly and Kelly Rowland; Yeah! | Usher; Low | Flo Rida; Where Is the Love? | The Black Eyed Peas; I Gotta Feeling | The Black Eyed Peas; Pump It | The Black Eyed Peas; Boom Boom Pow | The Black Eyed Peas; Empire State of Mind | Jay-Z and Alicia Keys; 99 Problems | Jay-Z; Gold Digger | Kanye West; Hotline Bling | Drake; God's Plan | Drake; Humble | Kendrick Lamar; Not Like Us | Kendrick Lamar; All the Stars | Kendrick Lamar and SZA
+Thrift Shop | Macklemore; Can't Hold Us | Macklemore; Black and Yellow | Wiz Khalifa; See You Again | Wiz Khalifa and Charlie Puth; Sicko Mode | Travis Scott; Sunflower | Post Malone and Swae Lee; Circles | Post Malone; Old Town Road | Lil Nas X; Industry Baby | Lil Nas X; Super Bass | Nicki Minaj; Starships | Nicki Minaj; Savage | Megan Thee Stallion; Say So | Doja Cat; Kiss Me More | Doja Cat; Truth Hurts | Lizzo; About Damn Time | Lizzo; Kill Bill | SZA; Get Ur Freak On | Missy Elliott
+Crazy in Love | Beyoncé; Single Ladies | Beyoncé; Halo | Beyoncé; If I Were a Boy | Beyoncé; Irreplaceable | Beyoncé; Texas Hold 'Em | Beyoncé; Survivor | Destiny's Child; Say My Name | Destiny's Child; Umbrella | Rihanna; Diamonds | Rihanna; We Found Love | Rihanna; Work | Rihanna; Don't Stop the Music | Rihanna; No Scrubs | TLC; Waterfalls | TLC; Fallin' | Alicia Keys; No One | Alicia Keys; If I Ain't Got You | Alicia Keys; All of Me | John Legend
+Cry Me a River | Justin Timberlake; SexyBack | Justin Timberlake; Can't Stop the Feeling! | Justin Timberlake; My Humps | The Black Eyed Peas; Don't Cha | The Pussycat Dolls; Buttons | The Pussycat Dolls; Jenny from the Block | Jennifer Lopez; On the Floor | Jennifer Lopez; Crazy | Gnarls Barkley; Hollaback Girl | Gwen Stefani; Promiscuous | Nelly Furtado; Maneater | Nelly Furtado; Milkshake | Kelis; Whatcha Say | Jason Derulo; Talk Dirty | Jason Derulo; So Sick | Ne-Yo; Get Low | Lil Jon; Who Let the Dogs Out | Baha Men; It Wasn't Me | Shaggy; Get Busy | Sean Paul
+# Dance and disco
+Dancing Queen | ABBA; Mamma Mia | ABBA; Waterloo | ABBA; Gimme! Gimme! Gimme! | ABBA; Money, Money, Money | ABBA; Take a Chance on Me | ABBA; Fernando | ABBA; Super Trouper | ABBA; The Winner Takes It All | ABBA; Stayin' Alive | Bee Gees; Night Fever | Bee Gees; How Deep Is Your Love | Bee Gees; You Should Be Dancing | Bee Gees; Y.M.C.A. | Village People; Macho Man | Village People; I Will Survive | Gloria Gaynor; Hot Stuff | Donna Summer; I Feel Love | Donna Summer; It's Raining Men | The Weather Girls; We Are Family | Sister Sledge
+Boogie Wonderland | Earth, Wind & Fire; September | Earth, Wind & Fire; Celebration | Kool & the Gang; Get Down on It | Kool & the Gang; Le Freak | Chic; Funkytown | Lipps Inc.; Disco Inferno | The Trammps; Daddy Cool | Boney M.; Rasputin | Boney M.; Play That Funky Music | Wild Cherry; Blame It on the Boogie | The Jacksons; Can't Get You Out of My Head | Kylie Minogue; The Loco-Motion | Kylie Minogue; Spinning Around | Kylie Minogue; Padam Padam | Kylie Minogue; Blue (Da Ba Dee) | Eiffel 65; What Is Love | Haddaway; Rhythm Is a Dancer | Snap!; The Power | Snap!; Pump Up the Jam | Technotronic
+Sandstorm | Darude; Better Off Alone | Alice Deejay; Freed from Desire | Gala; Mr. Vain | Culture Beat; Cotton Eye Joe | Rednex; Praise You | Fatboy Slim; Around the World | Daft Punk; One More Time | Daft Punk; Get Lucky | Daft Punk; Harder, Better, Faster, Stronger | Daft Punk; Titanium | David Guetta and Sia; Wake Me Up | Avicii; Levels | Avicii; Hey Brother | Avicii; Summer | Calvin Harris; Feel So Close | Calvin Harris; Party Rock Anthem | LMFAO; Sexy and I Know It | LMFAO; Closer | The Chainsmokers
+Something Just Like This | The Chainsmokers and Coldplay; Lean On | Major Lazer; Animals | Martin Garrix; Clarity | Zedd; Don't You Worry Child | Swedish House Mafia; Rather Be | Clean Bandit; Tik Tok | Kesha; Die Young | Kesha; Crazy Frog (Axel F) | Crazy Frog; Everytime We Touch | Cascada; Mambo No. 5 | Lou Bega; The Ketchup Song | Las Ketchup; Cha Cha Slide | DJ Casper; Gasolina | Daddy Yankee; Fireball | Pitbull; Give Me Everything | Pitbull; Timber | Pitbull and Kesha; The Fox (What Does the Fox Say?) | Ylvis; Murder on the Dancefloor | Sophie Ellis-Bextor; Heaven Is a Place on Earth | Belinda Carlisle
+# Classics, soul and country
+Respect | Aretha Franklin; Superstition | Stevie Wonder; I Just Called to Say I Love You | Stevie Wonder; Signed, Sealed, Delivered | Stevie Wonder; I Heard It Through the Grapevine | Marvin Gaye; Let's Get It On | Marvin Gaye; Ain't No Mountain High Enough | Marvin Gaye and Tammi Terrell; I Want You Back | The Jackson 5; ABC | The Jackson 5; My Girl | The Temptations; Stop! In the Name of Love | The Supremes; Stand by Me | Ben E. King; Lean on Me | Bill Withers; Ain't No Sunshine | Bill Withers; I Got You (I Feel Good) | James Brown; Hit the Road Jack | Ray Charles; Proud Mary | Tina Turner; What's Love Got to Do with It | Tina Turner; The Best | Tina Turner; (Sittin' On) The Dock of the Bay | Otis Redding
+All Night Long | Lionel Richie; Endless Love | Lionel Richie and Diana Ross; Unchained Melody | The Righteous Brothers; You've Lost That Lovin' Feelin' | The Righteous Brothers; At Last | Etta James; What a Wonderful World | Louis Armstrong; My Way | Frank Sinatra; New York, New York | Frank Sinatra; Fly Me to the Moon | Frank Sinatra; That's Amore | Dean Martin; Feeling Good | Nina Simone; Hound Dog | Elvis Presley; Jailhouse Rock | Elvis Presley; Can't Help Falling in Love | Elvis Presley; Suspicious Minds | Elvis Presley; Blue Suede Shoes | Elvis Presley; Johnny B. Goode | Chuck Berry; Great Balls of Fire | Jerry Lee Lewis; Tutti Frutti | Little Richard; La Bamba | Ritchie Valens
+Rock Around the Clock | Bill Haley & His Comets; Oh, Pretty Woman | Roy Orbison; Surfin' U.S.A. | The Beach Boys; Good Vibrations | The Beach Boys; I'm a Believer | The Monkees; Daydream Believer | The Monkees; California Dreamin' | The Mamas & the Papas; Brown Eyed Girl | Van Morrison; Sweet Caroline | Neil Diamond; Bridge over Troubled Water | Simon & Garfunkel; The Sound of Silence | Simon & Garfunkel; Mrs. Robinson | Simon & Garfunkel; American Pie | Don McLean; Knockin' on Heaven's Door | Bob Dylan; Blowin' in the Wind | Bob Dylan; No Woman, No Cry | Bob Marley; Three Little Birds | Bob Marley; Red Red Wine | UB40; Don't Worry, Be Happy | Bobby McFerrin; Over the Rainbow | Judy Garland
+Copacabana | Barry Manilow; It's Not Unusual | Tom Jones; Delilah | Tom Jones; Build Me Up Buttercup | The Foundations; Son of a Preacher Man | Dusty Springfield; These Boots Are Made for Walkin' | Nancy Sinatra; Jolene | Dolly Parton; 9 to 5 | Dolly Parton; Islands in the Stream | Kenny Rogers and Dolly Parton; The Gambler | Kenny Rogers; Ring of Fire | Johnny Cash; Hurt | Johnny Cash; Friends in Low Places | Garth Brooks; Man! I Feel Like a Woman! | Shania Twain; That Don't Impress Me Much | Shania Twain; You're Still the One | Shania Twain; Take Me Home, Country Roads | John Denver; Achy Breaky Heart | Billy Ray Cyrus; Before He Cheats | Carrie Underwood; Tennessee Whiskey | Chris Stapleton
+Fast Car | Tracy Chapman; Hallelujah | Leonard Cohen; I'm Gonna Be (500 Miles) | The Proclaimers; Come On Eileen | Dexys Midnight Runners; Valerie | Mark Ronson and Amy Winehouse; Rehab | Amy Winehouse; Back to Black | Amy Winehouse; Haven't Met You Yet | Michael Bublé; I Had Some Help | Post Malone and Morgan Wallen; A Bar Song (Tipsy) | Shaboozey
+# Aussie songs
+Down Under | Men at Work; You're the Voice | John Farnham; Khe Sanh | Cold Chisel; Working Class Man | Jimmy Barnes; Thunderstruck | AC/DC; Highway to Hell | AC/DC; Back in Black | AC/DC; You Shook Me All Night Long | AC/DC; It's a Long Way to the Top | AC/DC; T.N.T. | AC/DC; Need You Tonight | INXS; Never Tear Us Apart | INXS; New Sensation | INXS; Beds Are Burning | Midnight Oil; Eagle Rock | Daddy Cool; Horses | Daryl Braithwaite; Throw Your Arms Around Me | Hunters & Collectors; To Her Door | Paul Kelly; How to Make Gravy | Paul Kelly; Great Southern Land | Icehouse
+Electric Blue | Icehouse; The Nosebleed Section | Hilltop Hoods; Am I Ever Gonna See Your Face Again | The Angels; I Am Australian | The Seekers; Waltzing Matilda | Banjo Paterson; Untouched | The Veronicas; Are You Gonna Be My Girl | Jet; Somebody That I Used to Know | Gotye; Truly Madly Deeply | Savage Garden; I Want You | Savage Garden; Born to Try | Delta Goodrem; Battle Scars | Guy Sebastian; Sweet Disposition | The Temper Trap; Chains | Tina Arena; Absolutely Everybody | Vanessa Amorosi; Friday on My Mind | The Easybeats; I Touch Myself | Divinyls; I Am Woman | Helen Reddy; Treaty | Yothu Yindi; Better Be Home Soon | Crowded House
+Don't Dream It's Over | Crowded House; Hot Potato | The Wiggles; Fruit Salad | The Wiggles; My Happiness | Powderfinger; Straight Lines | Silverchair; Tomorrow | Silverchair; The Less I Know the Better | Tame Impala; Never Be Like You | Flume; Rush | Troye Sivan; Jessie's Girl | Rick Springfield
+# Movies, musicals and Christmas
+Let It Go | Frozen; Do You Want to Build a Snowman? | Frozen; Into the Unknown | Frozen 2; How Far I'll Go | Moana; You're Welcome | Moana; We Don't Talk About Bruno | Encanto; Hakuna Matata | The Lion King; Circle of Life | The Lion King; Can You Feel the Love Tonight | The Lion King; A Whole New World | Aladdin; Friend Like Me | Aladdin; Under the Sea | The Little Mermaid; Part of Your World | The Little Mermaid; Be Our Guest | Beauty and the Beast; I'll Make a Man Out of You | Mulan; The Bare Necessities | The Jungle Book; You've Got a Friend in Me | Toy Story; Remember Me | Coco; When You Wish upon a Star | Pinocchio; Supercalifragilisticexpialidocious | Mary Poppins
+A Spoonful of Sugar | Mary Poppins; Do-Re-Mi | The Sound of Music; My Favourite Things | The Sound of Music; Edelweiss | The Sound of Music; Defying Gravity | Wicked; Popular | Wicked; Memory | Cats; I Dreamed a Dream | Les Misérables; Do You Hear the People Sing? | Les Misérables; All That Jazz | Chicago; Seasons of Love | Rent; The Room Where It Happens | Hamilton; My Shot | Hamilton; Summer Nights | Grease; You're the One That I Want | Grease; Greased Lightnin' | Grease; Hopelessly Devoted to You | Grease; Time Warp | The Rocky Horror Picture Show; (I've Had) The Time of My Life | Dirty Dancing; Footloose | Kenny Loggins
+Danger Zone | Kenny Loggins; Ghostbusters | Ray Parker Jr.; What a Feeling | Irene Cara; Fame | Irene Cara; City of Stars | La La Land; This Is Me | The Greatest Showman; A Million Dreams | The Greatest Showman; Rewrite the Stars | The Greatest Showman; Kiss from a Rose | Seal; Everything Is Awesome | The Lego Movie; I'm Just Ken | Ryan Gosling; Can't Fight the Moonlight | LeAnn Rimes; Skyfall | Adele; Live and Let Die | Paul McCartney & Wings; I'll Be There for You | The Rembrandts; All I Want for Christmas Is You | Mariah Carey; Last Christmas | Wham!; Jingle Bells | Christmas carol; Silent Night | Christmas carol; Rudolph the Red-Nosed Reindeer | Gene Autry
+Santa Claus Is Coming to Town | Christmas classic; White Christmas | Bing Crosby; Jingle Bell Rock | Bobby Helms; Rockin' Around the Christmas Tree | Brenda Lee; Feliz Navidad | José Feliciano; Frosty the Snowman | Christmas classic; Deck the Halls | Christmas carol; The Twelve Days of Christmas | Christmas carol; Joy to the World | Christmas carol; We Wish You a Merry Christmas | Christmas carol; Do They Know It's Christmas? | Band Aid; Santa Baby | Eartha Kitt; Baby Shark | Pinkfong; Happy Birthday | Party classic; Twinkle Twinkle Little Star | Nursery rhyme
+</script>
+<!-- ================= END OF CATEGORY ================= -->
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const plural=(n,w)=>n.toLocaleString('en-AU')+' '+w+(n===1?'':'s');
+
+/* ---------- settings, remembered on this phone ---------- */
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('headliners-'+k+'-v1'))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('headliners-'+k+'-v1',JSON.stringify(v))}catch{}};
+const opts=Object.assign({seconds:60,sound:true,off:{}},load('options',{}));
+const saveOpts=()=>save('options',opts);
+
+/* ---------- categories ---------- */
+const keyOf=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')||s;
+function parse(text,commas){
+  const groups=[],seen=new Set();let g=null;
+  for(let line of text.split(/\r?\n/)){
+    line=line.trim();if(!line)continue;
+    if(/^#\s*\S/.test(line)){const name=line.replace(/^#\s*/,'');g=groups.find(x=>x.name===name);if(!g)groups.push(g={name,cards:[]});continue}
+    if(!g)groups.push(g={name:'',cards:[]});
+    for(let c of commas?line.split(';'):[line]){
+      c=c.trim().replace(/^"(.*)"$/,'$1').replace(/\s+/g,' ').slice(0,80);
+      if(c&&!seen.has(keyOf(c))){seen.add(keyOf(c));g.cards.push(c)}
+    }
+  }
+  return groups.filter(x=>x.cards.length);
+}
+const decks=[{id:'famous',name:'Famous people',groups:parse($('deck-famous').textContent,true)},
+  {id:'countries',name:'Countries',groups:parse($('deck-countries').textContent,true)},
+  {id:'movies',name:'Movies',groups:parse($('deck-movies').textContent,true)},
+  {id:'music',name:'Music',groups:parse($('deck-music').textContent,true)}];
+const [title,credit]=[c=>c.split(' | ')[0],c=>c.split(' | ')[1]||''];
+const activeGroups=d=>{const off=opts.off[d.id]||[],on=d.groups.filter(g=>!off.includes(g.name));return on.length?on:d.groups};
+const cardsIn=d=>activeGroups(d).flatMap(g=>g.cards);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- icons and colours ----------
+   k = background, on = text, a/b/c = icon paper colours, s = icon lines, d = small dark details */
+const pts=(cx,cy,R,r,rot=0)=>Array.from({length:10},(_,i)=>{const a=(-90+rot+i*36)*Math.PI/180,q=i%2?r:R;return(cx+q*Math.cos(a)).toFixed(1)+','+(cy+q*Math.sin(a)).toFixed(1)}).join(' ');
+const star=(c,x,y,R,r,rot)=>`<polygon class="${c}" points="${pts(x,y,R,r,rot)}" style="stroke-linejoin:round"/>`;
+const icons={
+ famous:`<path class="ln" d="M5 40 12 26M91 40 84 26M42 49q6-6 12 0"/>${star('p1',26,52,25,14,-6)}${star('p1',70,52,25,14,6)}${star('p2',26,52.5,15.5,8.6,-6)}${star('p2',70,52.5,15.5,8.6,6)}`,
+ countries:`<path class="ln" d="M66 10a38 38 0 1 1-52 50"/><path class="p3" d="M30 90q0-9 14-9t14 9z"/><circle class="p1" cx="46" cy="42" r="29"/><g><path class="p2" d="M22 26q9-12 22-12 5 4-1 8 5 5-3 9-7 0-8 8-8 2-13-3zM49 34q9-6 17-3 8 3 8 9-2 7-9 8-1 11-8 13-7-3-5-12-8-6-3-15zM27 50q8 0 10 6-2 8-7 8-7-5-8-11z"/></g>`,
+ movies:`<rect class="p1" x="13" y="42" width="70" height="42" rx="6"/><path class="p2" d="M42 52v22l19-11z"/><g transform="rotate(-13 15 38)"><rect class="p1" x="13" y="25" width="70" height="14" rx="3"/><path class="p3" d="M24 25h11l-7 14H17zM46 25h11l-7 14H39zM68 25h11l-7 14H61z"/></g>`,
+ music:`<circle class="p1" cx="58" cy="48" r="33"/><circle class="ln groove" cx="58" cy="48" r="26"/><circle class="ln groove" cx="58" cy="48" r="20"/><circle class="p3" cx="58" cy="48" r="12"/><rect class="p2" x="6" y="15" width="50" height="66" rx="4"/><path class="note" d="M24 62V36l20-5v26"/><ellipse class="dk" cx="19.500" cy="62" rx="6" ry="4.800"/><ellipse class="dk" cx="39.500" cy="57" rx="6" ry="4.800"/>`};
+const looks={
+  famous:{k:'#f0432a',on:'#ffffff',a:'#14110f',b:'#ffd23f'},
+  countries:{k:'#1d4ed8',on:'#ffffff',a:'#8fd3ff',b:'#ffd23f',s:'#ffffff'},
+  movies:{k:'#ffd23f',on:'#14110f',a:'#14110f',b:'#ff5136'},
+  music:{k:'#ff9ec4',on:'#14110f',a:'#14110f',b:'#7a1fd1',c:'#ff5136',d:'#ffffff'}};
+const paint=(e,d)=>{for(const p of['k','on','a','b','c','s','d']){const v=looks[d.id][p];v?e.style.setProperty('--'+p,v):e.style.removeProperty('--'+p)}return e};
+const picture=d=>{const x=document.createElement('template');x.innerHTML=`<svg viewBox="0 0 96 96" aria-hidden="true">${icons[d.id]}</svg>`;return x.content.firstChild};
+
+/* ---------- screens ---------- */
+let deck=decks[0];
+function show(id){for(const s of ['home','setup','results'])$(s).hidden=s!==id;scrollTo(0,0);for(const s of['setup','results','game'])paint($(s),deck);document.querySelector('meta[name=theme-color]').content=id==='home'?'#ffffff':looks[deck.id].k;if(id==='home')drawHome();if(id==='setup')drawSetup()}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+
+function drawSound(){
+  $('sound').setAttribute('aria-label',opts.sound?'Turn sound off':'Turn sound on');
+  $('sound').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="#14110f"/><path d="'+(opts.sound?'M16.500 8.500q3 3.500 0 7M19 5.500q5.500 6.500 0 13':'M17 9l5 6M22 9l-5 6')+'" fill="none" stroke="#14110f" stroke-width="2.200" stroke-linecap="round"/></svg>';
+}
+function drawHome(){
+  $('menu').replaceChildren(...decks.map(d=>paint(el('button',{className:'row',onclick(){deck=d;note('');show('setup')}},
+    el('span',{},el('b',{textContent:d.name}),el('small',{textContent:plural(cardsIn(d).length,'card')})),picture(d)),d)));
+  drawSound();
+}
+$('sound').onclick=()=>{opts.sound=!opts.sound;saveOpts();drawSound();if(opts.sound){audioOn();beep([660,880])}};
+const chip=(type,name,text,checked,onchange)=>el('label',{},el('input',{type,name,checked,onchange}),el('span',{textContent:text}));
+
+const drawCount=()=>{$('sLeft').textContent=plural(cardsIn(deck).length,'card')};
+function drawSetup(){
+  $('sName').textContent=deck.name;$('sIcon').replaceChildren(picture(deck));drawCount();
+  const gs=deck.groups,off=new Set(opts.off[deck.id]||[]);
+  $('sGroups').hidden=gs.length<2;
+  $('sGroups').lastElementChild.replaceChildren(...gs.map(g=>chip('checkbox','g',g.name||'Everything else',!off.has(g.name),e=>{
+    e.target.checked?off.delete(g.name):off.add(g.name);
+    if(off.size>=gs.length){off.delete(g.name);e.target.checked=true}
+    opts.off[deck.id]=[...off];saveOpts();drawCount()})));
+  $('sTime').lastElementChild.replaceChildren(...[30,60,90,120].map(s=>chip('radio','t',s+' sec',opts.seconds===s,()=>{opts.seconds=s;saveOpts()})));
+}
+function note(t){$('note').textContent=t;$('note').hidden=!t}
+
+/* ---------- sound and buzz ---------- */
+let ac=null;
+function audioOn(){try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}}
+function beep(notes,len=.11,type='triangle'){
+  if(!opts.sound||!ac)return;
+  notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*len;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+len*1.6);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len*1.7)});
+}
+const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
+
+/* ---------- tilt ----------
+   From the phone's angles we work out which way is up, so it works whichever way round it is held:
+   pitch  0 = screen upright, -90 = screen to the floor, +90 = screen to the ceiling
+   side   +1 = right edge of the phone is up, -1 = left edge is up                                */
+const TIP=35,LEVEL=20; // degrees: how far to tip for an answer, how level before the next card
+const tilt={ok:false,pitch:0,side:0,long:0};
+function onTilt(e){
+  if(e.beta==null||e.gamma==null)return;
+  const r=Math.PI/180,b=e.beta*r,g=e.gamma*r;
+  tilt.ok=true;tilt.pitch=Math.asin(Math.max(-1,Math.min(1,Math.cos(b)*Math.cos(g))))/r;
+  tilt.side=-Math.cos(b)*Math.sin(g);tilt.long=Math.sin(b);
+  if(game)step();
+}
+/* On claude.ai the page asks there first; on a normal website this part does nothing. */
+let perms=null,motionState='';
+try{window.claude?.use?.('permissions').then(async p=>{perms=p;if(p)motionState=String(await p.state('motion'))}).catch(()=>{})}catch{}
+async function askForTilt(){
+  if(motionState==='unavailable')return;
+  if(perms&&!/^(granted|allowed|allow)$/.test(motionState)){
+    try{sessionStorage.setItem('headliners-return',deck.id)}catch{}
+    try{await perms.request(['motion']);motionState=String(await perms.state('motion'))}catch{}
+  }
+  const D=window.DeviceOrientationEvent;
+  try{if(D?.requestPermission)await D.requestPermission()}catch{}
+}
+
+/* ---------- keep the screen awake ---------- */
+let wake=null,wakeBlocked=false;
+async function stayAwake(){try{wake=await navigator.wakeLock.request('screen');wakeBlocked=false}catch{wakeBlocked=true}}
+function letSleep(){try{wake?.release()}catch{}wake=null}
+
+/* ---------- the round ---------- */
+let game=null,turn=90;
+const now=()=>performance.now();
+function layout(){
+  if($('game').hidden)return;
+  const w=innerWidth,h=innerHeight,tall=h>w,s=$('stage').style;
+  if(Math.abs(tilt.side)>.5)turn=tilt.side>0?90:-90;
+  s.width=(tall?h:w)+'px';s.height=(tall?w:h)+'px';
+  s.transform=`translate(-50%,-50%) rotate(${tall?turn:0}deg)`;
+  drawTime();if(game?.text)word(game.text);
+}
+addEventListener('resize',()=>{layout()});
+
+/* Break the words into rows the way that gives the biggest letters. */
+const pen=document.createElement('canvas').getContext('2d');
+function word(text){
+  game.text=text;const box=$('word'),W=box.clientWidth,H=box.clientHeight;
+  const ws=text.toUpperCase().split(' ');pen.font='900 100px Archivo, sans-serif';
+  let best=null;
+  const go=(i,rows)=>{
+    if(i===ws.length){const size=Math.min(W*97/Math.max(...rows.map(r=>pen.measureText(r).width)),(H/rows.length-2)/1.02,H*.8);if(!best||size>best.size)best={size,rows};return}
+    if(rows.length>3)return;
+    for(let j=i+1;j<=ws.length;j++)go(j,[...rows,ws.slice(i,j).join(' ')]);
+  };
+  if(ws.length<=9)go(0,[]);
+  if(!best){const n=Math.ceil(ws.length/4),rows=[];for(let i=0;i<ws.length;i+=n)rows.push(ws.slice(i,i+n).join(' '));best={rows,size:Math.min(W*97/Math.max(...rows.map(r=>pen.measureText(r).width)),(H/rows.length-2)/1.02)}}
+  box.style.fontSize=Math.max(12,best.size)+'px';
+  box.replaceChildren(...best.rows.map(r=>el('div',{textContent:r})));
+}
+const left=()=>game?.end?Math.max(0,(game.paused?game.keep:game.end-now())/1000):opts.seconds;
+const drawTime=()=>{$('time').style.transform=`scaleX(${game?.end?left()/opts.seconds:1})`};
+function face(state,say){$('face').className=state;$('say').textContent=say;$('say').hidden=!say}
+function taps(...ids){for(const i of['tPass','tGo','tGood'])$(i).hidden=!ids.includes(i);$('taps').hidden=!ids.length}
+
+async function startRound(){
+  if(game)return;
+  note('');audioOn();
+  const asked=askForTilt(); // must be the first thing the tap does, or iPhones refuse
+  const full=document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});
+  tilt.ok=false;removeEventListener('deviceorientation',onTilt);
+  game={phase:'ask',log:[],pile:shuffle(cardsIn(deck))};
+  $('game').hidden=false;face('','');taps();$('clock').textContent=opts.seconds;layout();word('Get ready');
+  await asked;await full;
+  if(!game)return;
+  addEventListener('deviceorientation',onTilt);stayAwake();
+  game.phase='ready';game.since=0;game.asked=now();
+  face('','Hold the phone sideways on your forehead, screen facing out');taps('tGo');
+  layout();game.timer=setInterval(step,100);
+}
+function countdown(){game.phase='count';game.n=4;game.at=0;taps();face('','')}
+function nextCard(){
+  const c=game.pile.pop();if(!c)return finish(); // every card in the category has been played
+  game.card=c;game.phase='card';game.level=!game.tilting||Math.abs(tilt.pitch-game.zero)<LEVEL;face('',credit(c));taps(...(game.tilting?[]:['tPass','tGood']));word(title(c));
+}
+function answer(good){
+  if(game?.phase!=='card'||game.paused)return;
+  game.log.push({c:game.card,r:good?'good':'pass'});game.phase='shown';game.at=now();
+  face(good?'good':'pass','');word(good?'Correct':'Pass');
+  good?beep([660,990]):beep([300,220]);buzz(good?80:[40,50,40]);
+}
+function step(){
+  if(!game||game.paused)return;const t=now();
+  if(innerHeight>innerWidth&&Math.abs(tilt.side)>.7&&(tilt.side>0?90:-90)!==turn)layout();
+  if(game.phase==='ready'){
+    const sideways=innerHeight>innerWidth?Math.abs(tilt.side)>.7:Math.max(Math.abs(tilt.side),Math.abs(tilt.long))>.7;
+    if(tilt.ok&&sideways&&Math.abs(tilt.pitch)<25){game.since||=t;if(t-game.since>900)countdown()}else game.since=0;
+    if(!tilt.ok&&!game.told&&t-game.asked>1500){game.told=true;face('','No tilt on this device, so a friend taps Pass or Correct')}
+  }else if(game.phase==='count'){
+    if(t>=game.at){game.at=t+1000;game.n--;
+      if(game.n){word(String(game.n));beep([440])}
+      else{game.tilting=tilt.ok;game.zero=Math.max(-15,Math.min(15,tilt.pitch));game.end=t+opts.seconds*1000;game.sec=opts.seconds;beep([880],.2);nextCard()}}
+  }else if(game.end){
+    const s=Math.ceil(left());
+    if(s!==game.sec){game.sec=s;$('clock').textContent=s;if(s<=5&&s>0)beep([520],.07)}
+    drawTime();
+    if(left()<=0)return finish();
+    const d=tilt.pitch-game.zero;
+    if(game.phase==='card'&&game.tilting){
+      if(!game.level)game.level=Math.abs(d)<LEVEL;
+      else if(d<-TIP)answer(true);else if(d>TIP)answer(false);
+    }else if(game.phase==='shown'&&t-game.at>450&&(!game.tilting||Math.abs(d)<LEVEL))nextCard();
+  }
+}
+function pause(){
+  if(!game||game.paused||game.phase==='ask')return;
+  if(!game.end)return closeGame('setup');
+  game.keep=game.end-now();game.paused=true;game.back=[$('face').className,game.text,$('say').textContent];
+  face('','');word('Paused');taps('tPass','tGo');$('tPass').textContent='End round';$('tGo').textContent='Keep playing';
+}
+function resume(){
+  const [c,w,s]=game.back;game.end=now()+game.keep;game.paused=false;$('tPass').textContent='Pass';$('tGo').textContent='Start';
+  face(c,s);taps(...(game.tilting?[]:['tPass','tGood']));word(w);stayAwake();
+}
+function closeGame(to){
+  clearInterval(game?.timer);removeEventListener('deviceorientation',onTilt);game=null;$('game').hidden=true;$('tPass').textContent='Pass';$('tGo').textContent='Start';
+  letSleep();try{screen.orientation?.unlock?.()}catch{}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  show(to);
+}
+function finish(){
+  const g=game;if(g.phase==='card')g.log.push({c:g.card,r:'last'});
+  beep([784,659,523],.18,'square');buzz([200,80,300]);
+  closeGame('results');drawResults(g);
+}
+$('play').onclick=$('again').onclick=startRound;
+$('rSetup').onclick=()=>show('setup');
+$('quit').onclick=pause;
+$('tGo').onclick=()=>game?.paused?resume():game?.phase==='ready'&&countdown();
+$('tPass').onclick=()=>game?.paused?finish():answer(false);
+$('tGood').onclick=()=>answer(true);
+addEventListener('keydown',e=>{if(!game)return;if(e.key==='ArrowDown')answer(true);else if(e.key==='ArrowUp')answer(false);else if(e.key==='Escape')pause();else return;e.preventDefault()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&game?.end)pause()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&game?.end)pause()});
+
+/* ---------- results ---------- */
+function drawResults(g){
+  const draw=()=>{const n=g.log.filter(x=>x.r==='good').length;$('rScore').textContent=n;
+    $('rLine').textContent='correct, '+g.log.filter(x=>x.r==='pass').length+' passed'};
+  $('rHint').textContent='Tap a result to change it.'+(wakeBlocked?' If your screen dims mid-round, set your phone’s screen timeout to 2 minutes or more.':'');
+  $('rList').replaceChildren(...g.log.map(x=>{
+    const label=()=>{m.className='mark '+x.r;m.textContent={good:'Correct',pass:'Passed',last:'Time’s up'}[x.r]};
+    const m=el('button',{onclick(){x.r=x.r==='good'?'pass':'good';label();draw()}});label();
+    const li=el('li',{},el('span',{textContent:title(x.c)},...(credit(x.c)?[el('small',{textContent:credit(x.c)})]:[])),m);return li}));
+  draw();
+}
+
+/* ---------- start ---------- */
+for(const d of decks)for(const k of['used-','gone-'])try{localStorage.removeItem('headliners-'+k+d.id+'-v1')}catch{} // left over from the first version
+let back=null;try{back=sessionStorage.getItem('headliners-return');sessionStorage.removeItem('headliners-return')}catch{}
+const again=decks.find(d=>d.id===back);
+if(again){deck=again;note('Tilt is ready. Tap Play again to start.');show('setup')}else show('home');
+document.fonts?.load?.('900 100px Archivo').then(()=>{if(game)layout()});
+}
+</script>
+</body>
+</html>
